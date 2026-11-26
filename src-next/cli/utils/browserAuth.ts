@@ -15,19 +15,47 @@ export interface BrowserAuthorization {
   domain: string | null;
 }
 
-export function getAuthorizationUrl(): string {
+// Opens the OAuth page and waits for the callback, reporting progress. Shared by `init` and
+// `login`; the caller owns whatever prompt precedes it.
+export async function authorizeViaBrowser(output: Output): Promise<BrowserAuthorization> {
+  const state = crypto.randomUUID();
+  const authorizationUrl = getAuthorizationUrl(state);
+  const authorization = startBrowserAuthorization(state);
+
+  if (!openUrl(authorizationUrl)) {
+    output.warning(`Error opening a web browser. Please open the following link manually:\n${authorizationUrl}`);
+  }
+
+  return await withSpinner(
+    output,
+    'browserAuth',
+    {
+      start: 'Waiting for authorization in browser...',
+      stop: 'Browser authorization finished successfully',
+      fail: 'Browser authorization failed',
+    },
+    () => authorization,
+  );
+}
+
+export function getAuthorizationUrl(state: string): string {
   return (
     `https://accounts.crowdin.com/oauth/authorize?` +
     `client_id=${CROWDIN_OAUTH_CLIENT_ID}&` +
     `redirect_uri=http://${CROWDIN_OAUTH_HOST}:${CROWDIN_OAUTH_PORT}/callback&` +
     `response_type=token&` +
-    `scope=project`
+    `scope=project&` +
+    `state=${encodeURIComponent(state)}`
   );
 }
 
 // Spins up a throwaway localhost server and resolves once the browser redirects back to /callback
-// with an access token. The caller opens the OAuth page (getAuthorizationUrl). Stops after one callback.
-export function startBrowserAuthorization(timeoutMs = AUTHORIZATION_TIMEOUT_MS): Promise<BrowserAuthorization> {
+// with an access token. The caller opens the OAuth page (getAuthorizationUrl) with the same state.
+// Stops after one callback.
+export function startBrowserAuthorization(
+  state: string,
+  timeoutMs = AUTHORIZATION_TIMEOUT_MS,
+): Promise<BrowserAuthorization> {
   return new Promise<BrowserAuthorization>((resolve, reject) => {
     let server: ReturnType<typeof Bun.serve>;
     let timeout: ReturnType<typeof setTimeout>;
@@ -39,7 +67,9 @@ export function startBrowserAuthorization(timeoutMs = AUTHORIZATION_TIMEOUT_MS):
         fetch(req) {
           const url = new URL(req.url);
 
-          if (url.pathname === '/callback') {
+          // Any web page can send a request here. Without this run's state it is answered like an
+          // unknown path, so it can neither plant a token nor cancel the real authorization.
+          if (url.pathname === '/callback' && url.searchParams.get('state') === state) {
             clearTimeout(timeout);
             server.stop();
 
@@ -120,27 +150,5 @@ function authenticationPage(mainText: string): string {
     `<title>Crowdin CLI - Authentication</title><br/><br/><br/>` +
     `<div><h1 style='text-align: center;'>${mainText}</h1>` +
     `<p style='text-align: center;'>You may now close this page.</p></div>`
-  );
-}
-
-// Opens the OAuth page and waits for the callback, reporting progress. Shared by `init` and
-// `login`; the caller owns whatever prompt precedes it.
-export async function authorizeViaBrowser(output: Output): Promise<BrowserAuthorization> {
-  const authorizationUrl = getAuthorizationUrl();
-  const authorization = startBrowserAuthorization();
-
-  if (!openUrl(authorizationUrl)) {
-    output.warning(`Error opening a web browser. Please open the following link manually:\n${authorizationUrl}`);
-  }
-
-  return await withSpinner(
-    output,
-    'browserAuth',
-    {
-      start: 'Waiting for authorization in browser...',
-      stop: 'Browser authorization finished successfully',
-      fail: 'Browser authorization failed',
-    },
-    () => authorization,
   );
 }
