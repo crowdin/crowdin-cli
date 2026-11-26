@@ -47,8 +47,7 @@ export function createGetConfig(getOutput: (command: Command) => Output) {
     // here; assembleConfig folds and validates them into a ready-to-use Config.
     //
     // Env resolution is two layers straddling the config file: `*_env` outranks a literal key,
-    // CROWDIN_* underranks it. Bun auto-loads `.env` into
-    // process.env, so `.env` and shell vars are both covered natively.
+    // CROWDIN_* underranks it.
     const config = assembleConfig(
       [envFallbackLayer(), mapConfig(raw), envKeyLayer(raw), identity ?? {}, cliLayer(options, isFilesTier(command))],
       readConfigFile || identity !== undefined,
