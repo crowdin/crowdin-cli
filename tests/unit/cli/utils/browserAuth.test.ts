@@ -52,6 +52,30 @@ describe('browserAuth', () => {
     expect(authorization).rejects.toThrow('access_denied');
   });
 
+  test.each([
+    ['an integer IP with a path', '16909060/x'],
+    ['another host', 'evil.com#'],
+    ['a dotted name', 'acme.evil'],
+  ])('rejects a domain claim that is %s', async (_, domain) => {
+    const authorization = startBrowserAuthorization();
+    authorization.catch(() => {});
+
+    const response = await fetch(`${CALLBACK_URL}?access_token=${accessToken({ domain })}`);
+
+    expect(await response.text()).toContain('Something went wrong.');
+    expect(authorization).rejects.toThrow('invalid organization domain');
+  });
+
+  test('rejects a malformed access token instead of waiting forever', async () => {
+    const authorization = startBrowserAuthorization();
+    authorization.catch(() => {});
+
+    const response = await fetch(`${CALLBACK_URL}?access_token=garbage`);
+
+    expect(await response.text()).toContain('Something went wrong.');
+    expect(authorization).rejects.toThrow('Invalid JWT');
+  });
+
   test('answers 404 on any other path and keeps waiting', async () => {
     const authorization = startBrowserAuthorization(50);
     const response = await fetch('http://localhost:46221/elsewhere');

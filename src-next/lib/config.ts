@@ -2,6 +2,7 @@ import { z } from 'zod';
 import InvalidConfigurationError from './config/errors/InvalidConfigurationError.ts';
 import { containsPattern } from './config/projectFileMatch.ts';
 import { filePatterns, languagePatterns } from './export/patterns.ts';
+import { DEFAULT_BASE_URL } from './organization/credentials.ts';
 import { collapseSeparators, stripLeadingSlashes } from './utils/path.ts';
 
 // Accepted base_url hosts.
@@ -64,7 +65,7 @@ export const ConfigSchema = z
     basePath: z.string().default('.'),
     baseUrl: z
       .string()
-      .default('https://api.crowdin.com')
+      .default(DEFAULT_BASE_URL)
       .transform(normalizeBaseUrl)
       .refine((url) => BASE_URL_PATTERNS.some((pattern) => pattern.test(url)), {
         error: 'base_url must be a Crowdin URL (e.g. https://api.crowdin.com or https://<org>.crowdin.com)',

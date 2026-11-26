@@ -2,6 +2,8 @@ import type { Credentials } from '@crowdin/crowdin-api-client';
 
 const CROWDIN_API_DOMAIN = 'api.crowdin.com';
 
+export const DEFAULT_BASE_URL = `https://${CROWDIN_API_DOMAIN}`;
+
 /**
  * Extracts the Crowdin Enterprise organization name from a base URL. Returns undefined for the
  * standard crowdin.com host.
@@ -57,4 +59,9 @@ export function buildApiUrl(baseUrl: string): string {
   const apiDomain = getApiDomain(baseUrl, organization) ?? CROWDIN_API_DOMAIN;
 
   return `https://${organization ? `${organization}.` : ''}${apiDomain}/api/v2`;
+}
+
+/** The base URL for an Enterprise organization, or the crowdin.com one when there is none. */
+export function buildBaseUrl(organization: string | null | undefined): string {
+  return organization ? `https://${organization}.${CROWDIN_API_DOMAIN}` : DEFAULT_BASE_URL;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildCredentials, getOrganization, isUrlForTesting } from '@/lib/organization/credentials.ts';
+import { buildBaseUrl, buildCredentials, getOrganization, isUrlForTesting } from '@/lib/organization/credentials.ts';
 
 describe('getOrganization', () => {
   test('extracts enterprise organization like java implementation', () => {
@@ -56,5 +56,14 @@ describe('buildCredentials', () => {
       expect(url(credentials)).toBe(expected);
       expect('baseUrl' in credentials).toBe(false);
     }
+  });
+});
+
+describe('buildBaseUrl', () => {
+  test('builds the Enterprise base url for an organization and the crowdin.com one otherwise', () => {
+    expect(buildBaseUrl('acme')).toBe('https://acme.api.crowdin.com');
+    expect(buildBaseUrl(null)).toBe('https://api.crowdin.com');
+    expect(buildBaseUrl(undefined)).toBe('https://api.crowdin.com');
+    expect(buildBaseUrl('')).toBe('https://api.crowdin.com');
   });
 });

@@ -8,6 +8,7 @@ const CROWDIN_OAUTH_CLIENT_ID = 'wQEqvhU3vLOa2XicmUyT';
 const CROWDIN_OAUTH_HOST = 'localhost';
 const CROWDIN_OAUTH_PORT = 46221;
 const AUTHORIZATION_TIMEOUT_MS = 2 * 60 * 1000;
+const ORGANIZATION_DOMAIN = /^[a-z0-9-]+$/i;
 
 export interface BrowserAuthorization {
   accessToken: string;
@@ -39,29 +40,26 @@ export function startBrowserAuthorization(timeoutMs = AUTHORIZATION_TIMEOUT_MS):
           const url = new URL(req.url);
 
           if (url.pathname === '/callback') {
-            const params = url.searchParams;
-            const accessToken = params.get('access_token');
-            const error = params.get('error');
-
             clearTimeout(timeout);
             server.stop();
 
-            if (accessToken) {
-              const payload = decodeJwt(accessToken);
-              const domain = typeof payload.domain === 'string' ? payload.domain : null;
+            try {
+              resolve(parseCallback(url.searchParams));
 
-              resolve({ accessToken, domain });
+              // biome-ignore format: one argument per line
+              return new Response(
+                authenticationPage('You have successfully authenticated.'),
+                { headers: { 'Content-Type': 'text/html' } },
+              );
+            } catch (error) {
+              reject(error);
 
-              return new Response(authenticationPage('You have successfully authenticated.'), {
-                headers: { 'Content-Type': 'text/html' },
-              });
+              // biome-ignore format: one argument per line
+              return new Response(
+                authenticationPage('Something went wrong.'),
+                { headers: { 'Content-Type': 'text/html' } }
+              );
             }
-
-            reject(new Error(error || 'Unknown error'));
-
-            return new Response(authenticationPage('Something went wrong.'), {
-              headers: { 'Content-Type': 'text/html' },
-            });
           }
 
           return new Response('<h1 style="text-align: center">404 Not Found!</h1>', {
@@ -93,6 +91,26 @@ export function startBrowserAuthorization(timeoutMs = AUTHORIZATION_TIMEOUT_MS):
       );
     }, timeoutMs);
   });
+}
+
+// The callback is unauthenticated and the JWT signature is never checked, so the domain is
+// untrusted input that ends up as the host of the base URL: anything beyond a bare subdomain
+// label (dots, slashes, `#`, an integer IP) could point the CLI at another server.
+function parseCallback(params: URLSearchParams): BrowserAuthorization {
+  const accessToken = params.get('access_token');
+
+  if (!accessToken) {
+    throw new Error(params.get('error') || 'Unknown error');
+  }
+
+  const payload = decodeJwt(accessToken);
+  const domain = typeof payload.domain === 'string' ? payload.domain : null;
+
+  if (domain && !ORGANIZATION_DOMAIN.test(domain)) {
+    throw new Error('The access token names an invalid organization domain');
+  }
+
+  return { accessToken, domain };
 }
 
 function authenticationPage(mainText: string): string {

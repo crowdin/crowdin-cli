@@ -48,7 +48,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 321 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -94,8 +94,9 @@ describe('InitCommand', () => {
     command.getAuthorizedUser = async () => ({ data: { id: 1 } });
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 987 } });
+    const savedCredentials: unknown[][] = [];
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -117,6 +118,8 @@ describe('InitCommand', () => {
 
     expect(config).toContain('"project_id": "987"');
     expect(config).toContain('"base_url": "https://enterprise.api.crowdin.com"');
+    // The identity file gets the base url too, or commands outside the project would use crowdin.com.
+    expect(savedCredentials).toEqual([[apiToken, 'https://enterprise.api.crowdin.com']]);
   });
 
   test('does not overwrite existing config file', async () => {
@@ -174,7 +177,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 321 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -220,7 +223,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 555 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -264,7 +267,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 777 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({

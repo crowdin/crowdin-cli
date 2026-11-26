@@ -18,7 +18,7 @@ import { withSpinner } from '@/cli/utils/withSpinner.ts';
 import { generate } from '@/lib/config/yamlGenerator.ts';
 import patterns, { validTranslationPattern } from '@/lib/export/patterns.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
-import { getOrganization } from '@/lib/organization/credentials.ts';
+import { buildBaseUrl, DEFAULT_BASE_URL, getOrganization } from '@/lib/organization/credentials.ts';
 import { basePath, baseUrl, noPreserveHierarchy, projectId, source, token, translation } from '../common/options.ts';
 import { destination, quiet } from './options.ts';
 
@@ -86,7 +86,7 @@ export default class InitCommand {
         projectId: options.projectId ?? '',
         apiToken: options.token,
         basePath: options.basePath ?? '',
-        baseUrl: options.baseUrl || 'https://api.crowdin.com',
+        baseUrl: options.baseUrl || DEFAULT_BASE_URL,
         preserveHierarchy: options.preserveHierarchy,
         ignoreHiddenFiles: true,
         files: [{ source: options.source ?? '', translation: options.translation ?? '' }],
@@ -141,13 +141,14 @@ export default class InitCommand {
     const projectDirectory = await this.selectProjectDirectory(options, output);
     const sourcePattern = await this.selectSourcePattern(options, output);
     const translationPattern = await this.selectTranslationPattern(options, output);
-    const apiTokenWritten = await this.writeApiToken(apiToken);
+    const apiBaseUrl = domain ? buildBaseUrl(domain) : options.baseUrl || DEFAULT_BASE_URL;
+    const apiTokenWritten = await this.writeCredentials(apiToken, apiBaseUrl);
 
     const config = generate({
       projectId: project.data.id,
       apiToken: apiTokenWritten ? undefined : apiToken,
       basePath: projectDirectory,
-      baseUrl: domain ? `https://${domain}.api.crowdin.com` : options.baseUrl || 'https://api.crowdin.com',
+      baseUrl: apiBaseUrl,
       preserveHierarchy: options.preserveHierarchy,
       ignoreHiddenFiles: true,
       files: [
@@ -168,6 +169,7 @@ export default class InitCommand {
       message: `File '${configFilePath}' already exists. Overwrite?`,
       initialValue: false,
     });
+
     this.cancelHandler(overwrite, output);
 
     return overwrite as boolean;
@@ -175,6 +177,7 @@ export default class InitCommand {
 
   private async getToken(output: Output) {
     const apiToken = (await password({ message: 'API token:' })) as string;
+
     this.cancelHandler(apiToken, output);
 
     return apiToken;
@@ -226,6 +229,7 @@ export default class InitCommand {
 
   private async confirmUseSavedToken(output: Output): Promise<boolean> {
     const useSaved = await confirm({ message: `Use the API token saved in '${DEFAULT_IDENTITY_FILE}'?` });
+
     this.cancelHandler(useSaved, output);
 
     return useSaved as boolean;
@@ -233,6 +237,7 @@ export default class InitCommand {
 
   private async authorizeViaBrowser(output: Output) {
     const confirmation = await confirm({ message: 'Authorize via browser?' });
+
     this.cancelHandler(confirmation, output);
 
     if (!confirmation) {
@@ -247,6 +252,7 @@ export default class InitCommand {
       message: 'For Crowdin Enterprise?',
       initialValue: false,
     });
+
     this.cancelHandler(confirmation, output);
 
     return confirmation as boolean;
@@ -257,6 +263,7 @@ export default class InitCommand {
       message: 'Your organization name:',
       validate: (value) => (value ? undefined : 'Organization name is required'),
     })) as string;
+
     this.cancelHandler(input, output);
 
     // Accept a pasted organization URL, not just the bare name
@@ -384,8 +391,9 @@ export default class InitCommand {
     return `Translation pattern '${value}' contains invalid placeholders`;
   }
 
-  protected async writeApiToken(apiToken: string): Promise<boolean> {
-    return saveCredentials({ apiToken });
+  // Saved alongside the token so commands run outside the project reach the same organization.
+  protected async writeCredentials(apiToken: string, url: string): Promise<boolean> {
+    return saveCredentials({ apiToken, baseUrl: url });
   }
 
   private cancelHandler(value: unknown, output: Output): void {
