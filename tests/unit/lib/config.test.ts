@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { assertFilesConfigured, ConfigSchema } from '@/lib/config.ts';
+import { buildApiUrl } from '@/lib/organization/credentials.ts';
 
 function baseConfig(fileOverrides: Record<string, unknown> = {}) {
   return {
@@ -349,6 +350,54 @@ describe('ConfigSchema base_url validation and normalization', () => {
     'https://a.16909060/x.crowdin.dev',
   ])('rejects %s', (url) => {
     expect(() => parseBaseUrl(url)).toThrow();
+  });
+});
+
+// The property the base_url check exists for: whatever it accepts, the token only ever goes to a
+// Crowdin host. Generated URLs mix hostname characters with ones the URL parser treats specially,
+// in front of every accepted Crowdin domain, so a future pattern that lets one through fails here.
+describe('ConfigSchema base_url host guarantee', () => {
+  const PREFIX_CHARS = 'ab0-9./#?@:\\%_~[]';
+  const SUFFIXES = ['.crowdin.com', '.api.crowdin.com', '.test.crowdin.com', '.e-test.crowdin.com', '.crowdin.dev', ''];
+  const ENDINGS = ['', '/', '/api', '/api/v2'];
+
+  // Seeded so a failure reproduces.
+  function random(seed: number): () => number {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  test('sends requests only to crowdin.com or crowdin.dev hosts for every accepted url', () => {
+    const next = random(1);
+    const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)] as T;
+    const leaks: string[] = [];
+    let accepted = 0;
+
+    for (let i = 0; i < 20000; i++) {
+      const length = 1 + Math.floor(next() * 12);
+      const prefix = Array.from({ length }, () => pick([...PREFIX_CHARS])).join('');
+      const url = `https://${prefix}${pick(SUFFIXES)}${pick(ENDINGS)}`;
+      const result = ConfigSchema.safeParse({ baseUrl: url });
+
+      if (!result.success) {
+        continue;
+      }
+
+      accepted++;
+      const host = URL.parse(buildApiUrl(result.data.baseUrl))?.hostname ?? '';
+
+      if (!/(^|\.)crowdin\.(com|dev)$/.test(host)) {
+        leaks.push(`${url} -> ${host || 'unparseable'}`);
+      }
+    }
+
+    expect(leaks).toEqual([]);
+    // Guards against a generator that never produces an accepted url and so proves nothing.
+    expect(accepted).toBeGreaterThan(500);
   });
 });
 
