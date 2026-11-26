@@ -32,6 +32,12 @@ describe('isUrlForTesting', () => {
     expect(isUrlForTesting('https://Daanya.crowdin.com')).toBe(false);
     expect(isUrlForTesting('https://crowdin.com')).toBe(false);
   });
+
+  test('rejects hosts smuggled in before the test domain', () => {
+    expect(isUrlForTesting('https://evil.com/x.test.crowdin.com')).toBe(false);
+    expect(isUrlForTesting('https://evil.com#.e-test.crowdin.com')).toBe(false);
+    expect(isUrlForTesting('https://16909060/x.crowdin.dev')).toBe(false);
+  });
 });
 
 describe('buildCredentials', () => {

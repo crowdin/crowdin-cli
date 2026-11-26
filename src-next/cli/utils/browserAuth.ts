@@ -1,5 +1,6 @@
 import { decodeJwt } from 'jose';
 import CliError from '@/cli/errors/CliError.ts';
+import { isOrganizationName } from '@/lib/organization/credentials.ts';
 import { openUrl } from './open.ts';
 import type { Output } from './output.ts';
 import { withSpinner } from './withSpinner.ts';
@@ -8,7 +9,6 @@ const CROWDIN_OAUTH_CLIENT_ID = 'wQEqvhU3vLOa2XicmUyT';
 const CROWDIN_OAUTH_HOST = 'localhost';
 const CROWDIN_OAUTH_PORT = 46221;
 const AUTHORIZATION_TIMEOUT_MS = 2 * 60 * 1000;
-const ORGANIZATION_DOMAIN = /^[a-z0-9-]+$/i;
 
 export interface BrowserAuthorization {
   accessToken: string;
@@ -106,7 +106,7 @@ function parseCallback(params: URLSearchParams): BrowserAuthorization {
   const payload = decodeJwt(accessToken);
   const domain = typeof payload.domain === 'string' ? payload.domain : null;
 
-  if (domain && !ORGANIZATION_DOMAIN.test(domain)) {
+  if (domain && !isOrganizationName(domain)) {
     throw new Error('The access token names an invalid organization domain');
   }
 

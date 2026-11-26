@@ -15,10 +15,12 @@ import { expandTilde } from '@/cli/utils/localPath.ts';
 import type { Output } from '@/cli/utils/output.ts';
 import { buildUserAgent } from '@/cli/utils/userAgent.ts';
 import { withSpinner } from '@/cli/utils/withSpinner.ts';
+import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import { generate } from '@/lib/config/yamlGenerator.ts';
+import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl } from '@/lib/config.ts';
 import patterns, { validTranslationPattern } from '@/lib/export/patterns.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
-import { buildBaseUrl, DEFAULT_BASE_URL, getOrganization } from '@/lib/organization/credentials.ts';
+import { buildBaseUrl, DEFAULT_BASE_URL, getOrganization, isOrganizationName } from '@/lib/organization/credentials.ts';
 import { basePath, baseUrl, noPreserveHierarchy, projectId, source, token, translation } from '../common/options.ts';
 import { destination, quiet } from './options.ts';
 
@@ -63,6 +65,11 @@ export default class InitCommand {
     const configFilePath = path.join(process.cwd(), options.destination);
 
     output.intro(`Generating Crowdin CLI configuration skeleton '${configFilePath}'`);
+
+    // The token may be sent to it during verification, so check it before anything else.
+    if (options.baseUrl && !isCrowdinBaseUrl(options.baseUrl)) {
+      throw new InvalidConfigurationError(INVALID_BASE_URL_MESSAGE);
+    }
 
     if (await Bun.file(configFilePath).exists()) {
       const existsMessage =
@@ -261,7 +268,7 @@ export default class InitCommand {
   private async getEnterpriseDomain(output: Output): Promise<string> {
     const input = (await text({
       message: 'Your organization name:',
-      validate: (value) => (value ? undefined : 'Organization name is required'),
+      validate: (value) => this.validateOrganizationName(value ?? ''),
     })) as string;
 
     this.cancelHandler(input, output);
@@ -345,6 +352,16 @@ export default class InitCommand {
 
     // Stored as typed; config loading expands '~' when the config is later read (see resolveBasePath).
     return projectDirectory;
+  }
+
+  private validateOrganizationName(value: string): string | undefined {
+    if (!value) {
+      return 'Organization name is required';
+    }
+
+    return isOrganizationName(getOrganization(value) ?? value)
+      ? undefined
+      : `'${value}' is not a Crowdin organization name or URL`;
   }
 
   private validateProjectDirectory(value: string): string | undefined {

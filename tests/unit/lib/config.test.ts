@@ -320,6 +320,8 @@ describe('ConfigSchema base_url validation and normalization', () => {
     'https://org.env.crowdin.dev',
     'https://foo.test.crowdin.com',
     'https://foo.e-test.crowdin.com',
+    'https://org.98011165-2619304c.test.crowdin.com',
+    'https://Acme.crowdin.com',
   ])('accepts %s', (url) => {
     expect(parseBaseUrl(url)).toBe(url);
   });
@@ -337,6 +339,14 @@ describe('ConfigSchema base_url validation and normalization', () => {
     'https://evilcrowdin.com', // no dot before crowdin.com
     'http://api.crowdin.com', // http rejected (https required)
     'https://acme.crowdin.com/api/v3', // unknown suffix not normalized away
+    // Anything beyond hostname labels lets the URL parser read a different host.
+    'https://16909060/x.crowdin.com', // integer IP 1.2.3.4, path /x.crowdin.com
+    'https://16909060/x.api.crowdin.com',
+    'https://evil.com/x.test.crowdin.com',
+    'https://evil.com/x.e-test.crowdin.com',
+    'https://evil.com#.test.crowdin.com',
+    'https://16909060/x.crowdin.dev',
+    'https://a.16909060/x.crowdin.dev',
   ])('rejects %s', (url) => {
     expect(() => parseBaseUrl(url)).toThrow();
   });
