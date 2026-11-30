@@ -3,7 +3,7 @@
 
 ; The publish workflow overrides the version with ISCC /DMyAppVersion=<version>
 #ifndef MyAppVersion
-#define MyAppVersion "5.6.0"
+#define MyAppVersion "5.6.1"
 #endif
 #define MyAppName "Crowdin"
 #define MyAppPublisher "OU Crowdin"

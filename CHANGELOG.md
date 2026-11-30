@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.6.1](https://github.com/crowdin/crowdin-cli/compare/5.6.0...5.6.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* browser auth validation ([#1190](https://github.com/crowdin/crowdin-cli/issues/1190)) ([92b1d51](https://github.com/crowdin/crowdin-cli/commit/92b1d519e72d630f210156e7751925717ff646cc))
+* **build:** disable bunfig.toml and .env autoload in compiled binaries ([#1189](https://github.com/crowdin/crowdin-cli/issues/1189)) ([c08f3e3](https://github.com/crowdin/crowdin-cli/commit/c08f3e355994cf44e89dddb2713fffed02f0c420))
+* comment list exit codes, string list --file, upload dry run on a missing branch ([#1169](https://github.com/crowdin/crowdin-cli/issues/1169)) ([a7d1491](https://github.com/crowdin/crowdin-cli/commit/a7d14919851a9fe46a3a54c42385fe7074460280))
+* **config:** print invalid configuration title once in lint ([#1188](https://github.com/crowdin/crowdin-cli/issues/1188)) ([2b801fb](https://github.com/crowdin/crowdin-cli/commit/2b801fbecb7c7fcbcb7ee0961523ef502e1c2f91))
+* parse number options in the builder ([#1170](https://github.com/crowdin/crowdin-cli/issues/1170)) ([3558fce](https://github.com/crowdin/crowdin-cli/commit/3558fce3667ae49d1a041aac78495790284222af))
+* reject conflicting options in the builder, exit 2 ([#1172](https://github.com/crowdin/crowdin-cli/issues/1172)) ([5d2ee2d](https://github.com/crowdin/crowdin-cli/commit/5d2ee2d3c7c34030323e6d209cf8a3b3d5899b26))
+* **upload:** don't create labels on a dry run ([#1179](https://github.com/crowdin/crowdin-cli/issues/1179)) ([81954a2](https://github.com/crowdin/crowdin-cli/commit/81954a2087386a976ea5059ca02007746882d5a6))
+* **upload:** list only files a source dry run would upload ([#1183](https://github.com/crowdin/crowdin-cli/issues/1183)) ([07705fb](https://github.com/crowdin/crowdin-cli/commit/07705fb39a0e61eba93e1f23ae01f414cf2c9d70))
+* **upload:** match obsolete files of a dest group by its dest ([#1173](https://github.com/crowdin/crowdin-cli/issues/1173)) ([956f1a9](https://github.com/crowdin/crowdin-cli/commit/956f1a901afb5cbe19dd704f1693e41f88f58be4))
+
 # [5.6.0](https://github.com/crowdin/crowdin-cli/compare/5.5.0...5.6.0) (2026-11-05)
 
 
