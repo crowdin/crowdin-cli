@@ -14,7 +14,7 @@ exports[`init generates a configuration skeleton skips regeneration when the des
 `;
 
 exports[`init generates a configuration skeleton lints the generated (incomplete) skeleton 1`] = `
-"■  Configuration file is invalid. Configuration file is invalid. Check the following parameters in your configuration file:
+"■  Configuration file is invalid. Check the following parameters in your configuration file:
 	- source parameter cannot be empty
 	- translation parameter cannot be empty"
 `;

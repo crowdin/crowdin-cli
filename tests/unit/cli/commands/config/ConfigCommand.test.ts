@@ -129,6 +129,17 @@ describe('ConfigCommand lint', () => {
     expect(promise).rejects.toThrow("No source files found for '/missing/*.json'");
   });
 
+  test('reports an invalid configuration with its title once', async () => {
+    const configPath = join(tempDir, 'crowdin.yml');
+    await Bun.write(configPath, `base_path: missing\n${configYaml()}`);
+
+    const promise = createConfigCommand().lintAction(createCommandContext({ ...globalOptions, config: configPath }));
+
+    expect(promise).rejects.toThrow(
+      /^Configuration file is invalid\. Check the following parameters in your configuration file:\n\t- The base path '.*missing' was not found/,
+    );
+  });
+
   test('skips the supported-languages API call when no file declares languages_mapping', async () => {
     const supported = spyOn(languageService, 'listSupportedLanguages').mockResolvedValue([] as never);
     const success = spyOn(output, 'success');

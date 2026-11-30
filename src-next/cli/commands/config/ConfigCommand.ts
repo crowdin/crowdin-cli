@@ -1,5 +1,4 @@
 import type { Command } from 'commander';
-import { ZodError, z } from 'zod';
 import { filesConfigGroup, tree as treeOption } from '@/cli/commands/common/options.ts';
 import { pathView } from '@/cli/commands/common/views.ts';
 import ForbiddenError from '@/cli/errors/ForbiddenError.ts';
@@ -10,6 +9,7 @@ import type { CommandDef } from '@/cli/types.ts';
 import { printFileTree } from '@/cli/utils/fileTree.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/utils/formatter.ts';
 import FileNotFoundError from '@/lib/common/errors/FileNotFoundError.ts';
+import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
@@ -232,18 +232,12 @@ export default class ConfigCommand {
     }
   }
 
+  // Config-load errors already carry their own "Configuration (file) is invalid" title.
   private getLintErrorMessage(error: unknown): string {
-    let message = 'Configuration file is invalid';
-
-    switch (true) {
-      case error instanceof ZodError:
-        message += `.\n${z.prettifyError(error)}`;
-        break;
-      case error instanceof Error:
-        message += `. ${error.message}`;
-        break;
+    if (error instanceof InvalidConfigurationError) {
+      return error.message;
     }
 
-    return message;
+    return error instanceof Error ? `Configuration file is invalid. ${error.message}` : 'Configuration file is invalid';
   }
 }
