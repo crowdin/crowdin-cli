@@ -1,6 +1,6 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`env variables uploads sources using credentials read from an env file 1`] = `
+exports[`env variables uploads sources using credentials read from environment variables 1`] = `
 "●  Fetching project files
 ●  Fetching project info
 ●  Project files fetched
@@ -9,7 +9,7 @@ exports[`env variables uploads sources using credentials read from an env file 1
 ◆  File '2_android.xml'"
 `;
 
-exports[`env variables uploads translations using credentials read from an env file 1`] = `
+exports[`env variables uploads translations using credentials read from environment variables 1`] = `
 "●  Fetching project files
 ●  Fetching project info
 ●  Importing translations for file 'translations/it/1_android.xml'
@@ -24,7 +24,7 @@ exports[`env variables uploads translations using credentials read from an env f
 ◆  File 'translations/uk/2_android.xml'"
 `;
 
-exports[`env variables downloads translations using credentials read from an env file 1`] = `
+exports[`env variables downloads translations using credentials read from environment variables 1`] = `
 "●  Building translations
 ●  Building translations...
 ●  Downloading translations
@@ -36,13 +36,4 @@ exports[`env variables downloads translations using credentials read from an env
 ◆  File 'translations/it/2_android.xml' extracted
 ◆  File 'translations/uk/1_android.xml' extracted
 ◆  File 'translations/uk/2_android.xml' extracted"
-`;
-
-exports[`env variables a process-level env var overrides an invalid token in the env file on re-upload 1`] = `
-"●  Fetching project files
-●  Fetching project info
-●  Project files fetched
-●  Project info fetched
-◆  File '1_android.xml'
-◆  File '2_android.xml'"
 `;

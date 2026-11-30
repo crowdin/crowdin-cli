@@ -32,7 +32,7 @@ const CREDENTIAL_ENV_VARS = ['CROWDIN_PROJECT_ID', 'CROWDIN_PERSONAL_TOKEN', 'CR
 // ponytail: HOME only - Windows reads USERPROFILE, add it if e2e ever runs there.
 const ISOLATED_HOME = join(tmpdir(), 'crowdin-e2e-home');
 
-const CLI_COMMAND = ['bun', join(REPO_ROOT, 'src-next', 'cli.ts')];
+const CLI_COMMAND = ['bun', '--no-env-file', join(REPO_ROOT, 'src-next', 'cli.ts')];
 
 export class CliRunner {
   constructor(private readonly opts: { workspace: string; configPath: string }) {}
