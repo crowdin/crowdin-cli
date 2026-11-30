@@ -15,10 +15,12 @@ import { expandTilde } from '@/cli/utils/localPath.ts';
 import type { Output } from '@/cli/utils/output.ts';
 import { buildUserAgent } from '@/cli/utils/userAgent.ts';
 import { withSpinner } from '@/cli/utils/withSpinner.ts';
+import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import { generate } from '@/lib/config/yamlGenerator.ts';
+import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl } from '@/lib/config.ts';
 import patterns, { validTranslationPattern } from '@/lib/export/patterns.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
-import { getOrganization } from '@/lib/organization/credentials.ts';
+import { buildBaseUrl, DEFAULT_BASE_URL, getOrganization, isOrganizationName } from '@/lib/organization/credentials.ts';
 import { basePath, baseUrl, noPreserveHierarchy, projectId, source, token, translation } from '../common/options.ts';
 import { destination, quiet } from './options.ts';
 
@@ -64,6 +66,11 @@ export default class InitCommand {
 
     output.intro(`Generating Crowdin CLI configuration skeleton '${configFilePath}'`);
 
+    // The token may be sent to it during verification, so check it before anything else.
+    if (options.baseUrl && !isCrowdinBaseUrl(options.baseUrl)) {
+      throw new InvalidConfigurationError(INVALID_BASE_URL_MESSAGE);
+    }
+
     if (await Bun.file(configFilePath).exists()) {
       const existsMessage =
         `File '${configFilePath}' already exists. ` +
@@ -86,7 +93,7 @@ export default class InitCommand {
         projectId: options.projectId ?? '',
         apiToken: options.token,
         basePath: options.basePath ?? '',
-        baseUrl: options.baseUrl || 'https://api.crowdin.com',
+        baseUrl: options.baseUrl || DEFAULT_BASE_URL,
         preserveHierarchy: options.preserveHierarchy,
         ignoreHiddenFiles: true,
         files: [{ source: options.source ?? '', translation: options.translation ?? '' }],
@@ -141,13 +148,14 @@ export default class InitCommand {
     const projectDirectory = await this.selectProjectDirectory(options, output);
     const sourcePattern = await this.selectSourcePattern(options, output);
     const translationPattern = await this.selectTranslationPattern(options, output);
-    const apiTokenWritten = await this.writeApiToken(apiToken);
+    const apiBaseUrl = domain ? buildBaseUrl(domain) : options.baseUrl || DEFAULT_BASE_URL;
+    const apiTokenWritten = await this.writeCredentials(apiToken, apiBaseUrl);
 
     const config = generate({
       projectId: project.data.id,
       apiToken: apiTokenWritten ? undefined : apiToken,
       basePath: projectDirectory,
-      baseUrl: domain ? `https://${domain}.api.crowdin.com` : options.baseUrl || 'https://api.crowdin.com',
+      baseUrl: apiBaseUrl,
       preserveHierarchy: options.preserveHierarchy,
       ignoreHiddenFiles: true,
       files: [
@@ -168,6 +176,7 @@ export default class InitCommand {
       message: `File '${configFilePath}' already exists. Overwrite?`,
       initialValue: false,
     });
+
     this.cancelHandler(overwrite, output);
 
     return overwrite as boolean;
@@ -175,6 +184,7 @@ export default class InitCommand {
 
   private async getToken(output: Output) {
     const apiToken = (await password({ message: 'API token:' })) as string;
+
     this.cancelHandler(apiToken, output);
 
     return apiToken;
@@ -226,6 +236,7 @@ export default class InitCommand {
 
   private async confirmUseSavedToken(output: Output): Promise<boolean> {
     const useSaved = await confirm({ message: `Use the API token saved in '${DEFAULT_IDENTITY_FILE}'?` });
+
     this.cancelHandler(useSaved, output);
 
     return useSaved as boolean;
@@ -233,6 +244,7 @@ export default class InitCommand {
 
   private async authorizeViaBrowser(output: Output) {
     const confirmation = await confirm({ message: 'Authorize via browser?' });
+
     this.cancelHandler(confirmation, output);
 
     if (!confirmation) {
@@ -247,6 +259,7 @@ export default class InitCommand {
       message: 'For Crowdin Enterprise?',
       initialValue: false,
     });
+
     this.cancelHandler(confirmation, output);
 
     return confirmation as boolean;
@@ -255,8 +268,9 @@ export default class InitCommand {
   private async getEnterpriseDomain(output: Output): Promise<string> {
     const input = (await text({
       message: 'Your organization name:',
-      validate: (value) => (value ? undefined : 'Organization name is required'),
+      validate: (value) => this.validateOrganizationName(value ?? ''),
     })) as string;
+
     this.cancelHandler(input, output);
 
     // Accept a pasted organization URL, not just the bare name
@@ -340,6 +354,16 @@ export default class InitCommand {
     return projectDirectory;
   }
 
+  private validateOrganizationName(value: string): string | undefined {
+    if (!value) {
+      return 'Organization name is required';
+    }
+
+    return isOrganizationName(getOrganization(value) ?? value)
+      ? undefined
+      : `'${value}' is not a Crowdin organization name or URL`;
+  }
+
   private validateProjectDirectory(value: string): string | undefined {
     const absolutePath = path.resolve(expandTilde(value));
     return existsSync(absolutePath) ? undefined : `Path '${absolutePath}' doesn't exist`;
@@ -384,8 +408,9 @@ export default class InitCommand {
     return `Translation pattern '${value}' contains invalid placeholders`;
   }
 
-  protected async writeApiToken(apiToken: string): Promise<boolean> {
-    return saveCredentials({ apiToken });
+  // Saved alongside the token so commands run outside the project reach the same organization.
+  protected async writeCredentials(apiToken: string, url: string): Promise<boolean> {
+    return saveCredentials({ apiToken, baseUrl: url });
   }
 
   private cancelHandler(value: unknown, output: Output): void {

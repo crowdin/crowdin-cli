@@ -47,13 +47,21 @@ describe('saveCredentials', () => {
     expect(await readIdentityFile()).toEqual({ api_token: 'new', base_path: '/workspace' });
   });
 
-  test('stores the base url when one is given and leaves it out otherwise', async () => {
-    await saveCredentials({ apiToken: 'token', baseUrl: 'https://acme.api.crowdin.com' });
-    expect(await readIdentityFile()).toEqual({ api_token: 'token', base_url: 'https://acme.api.crowdin.com' });
+  test('stores the base url when one is given and drops a stored one otherwise', async () => {
+    await saveCredentials({ apiToken: 'enterprise', baseUrl: 'https://acme.api.crowdin.com' });
+    expect(await readIdentityFile()).toEqual({ api_token: 'enterprise', base_url: 'https://acme.api.crowdin.com' });
 
-    // A later login without a base url keeps the stored one rather than clearing it.
-    await saveCredentials({ apiToken: 'token' });
-    expect(await readIdentityFile()).toEqual({ api_token: 'token', base_url: 'https://acme.api.crowdin.com' });
+    // A crowdin.com token must not inherit the previous login's Enterprise base url.
+    await saveCredentials({ apiToken: 'crowdin' });
+    expect(await readIdentityFile()).toEqual({ api_token: 'crowdin' });
+  });
+
+  test('treats the default base url as no base url', async () => {
+    await Bun.write(identityFile, 'api_token: old\nbase_url: https://acme.api.crowdin.com\n');
+
+    await saveCredentials({ apiToken: 'token', baseUrl: 'https://api.crowdin.com' });
+
+    expect(await readIdentityFile()).toEqual({ api_token: 'token' });
   });
 
   test('reports failure instead of throwing when the file cannot be written', async () => {

@@ -48,7 +48,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 321 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -94,8 +94,9 @@ describe('InitCommand', () => {
     command.getAuthorizedUser = async () => ({ data: { id: 1 } });
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 987 } });
+    const savedCredentials: unknown[][] = [];
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -117,6 +118,8 @@ describe('InitCommand', () => {
 
     expect(config).toContain('"project_id": "987"');
     expect(config).toContain('"base_url": "https://enterprise.api.crowdin.com"');
+    // The identity file gets the base url too, or commands outside the project would use crowdin.com.
+    expect(savedCredentials).toEqual([[apiToken, 'https://enterprise.api.crowdin.com']]);
   });
 
   test('does not overwrite existing config file', async () => {
@@ -174,7 +177,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 321 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -220,7 +223,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 555 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -264,7 +267,7 @@ describe('InitCommand', () => {
     // @ts-expect-error
     command.selectProject = async () => ({ data: { id: 777 } });
     // @ts-expect-error
-    command.writeApiToken = async () => true;
+    command.writeCredentials = async () => true;
 
     const commandContext = {
       optsWithGlobals: () => ({
@@ -285,6 +288,47 @@ describe('InitCommand', () => {
 
     expect(config).toContain('"project_id": "777"');
     expect(config).toContain('"base_url": "https://api.crowdin.com"');
+  });
+
+  test('rejects a --base-url that is not a Crowdin URL before sending the token anywhere', async () => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+    const destination = 'crowdin.evil.yml';
+
+    // Any step past validation fails fast instead of waiting on a prompt.
+    for (const step of ['isEnterprise', 'getEnterpriseDomain', 'getAuthorizedUser']) {
+      command[step] = async () => {
+        throw new Error(`${step} should not be reached with an untrusted base url`);
+      };
+    }
+
+    const commandContext = {
+      optsWithGlobals: () => ({
+        ...globalOptions,
+        destination,
+        token: 'a'.repeat(80),
+        baseUrl: 'https://evil.com/x.test.crowdin.com',
+      }),
+    } as Command;
+
+    expect(command.defaultAction(commandContext)).rejects.toThrow('base_url must be a Crowdin URL');
+    expect(await Bun.file(join(tempDir, destination)).exists()).toBe(false);
+  });
+
+  test('validateOrganizationName accepts a name or its URL and rejects anything that redirects the host', () => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+
+    // @ts-expect-error - exercising the private validateOrganizationName (the prompt's validate fn)
+    expect(command.validateOrganizationName('acme')).toBeUndefined();
+    // @ts-expect-error
+    expect(command.validateOrganizationName('https://acme.crowdin.com')).toBeUndefined();
+    // @ts-expect-error
+    expect(command.validateOrganizationName('')).toBe('Organization name is required');
+    // @ts-expect-error
+    expect(command.validateOrganizationName('16909060/x')).toBe(
+      "'16909060/x' is not a Crowdin organization name or URL",
+    );
+    // @ts-expect-error
+    expect(command.validateOrganizationName('evil.com#')).toBe("'evil.com#' is not a Crowdin organization name or URL");
   });
 
   test('validateProjectDirectory rejects a missing path and accepts an existing one', () => {

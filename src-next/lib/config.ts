@@ -2,16 +2,14 @@ import { z } from 'zod';
 import InvalidConfigurationError from './config/errors/InvalidConfigurationError.ts';
 import { containsPattern } from './config/projectFileMatch.ts';
 import { filePatterns, languagePatterns } from './export/patterns.ts';
+import { DEFAULT_BASE_URL, isUrlForTesting } from './organization/credentials.ts';
 import { collapseSeparators, stripLeadingSlashes } from './utils/path.ts';
 
-// Accepted base_url hosts.
+// Accepted base_url hosts, besides the internal ones isUrlForTesting knows. Only hostname labels
+// before the domain: a slash, `#` or `?` there makes the URL parser read a different host.
 const BASE_URL_PATTERNS = [
-  /^https:\/\/[^.]+\.(api\.)?crowdin\.com$/, // <org>.crowdin.com, <org>.api.crowdin.com (enterprise)
-  /^https:\/\/(api\.)?crowdin\.com$/, // crowdin.com, api.crowdin.com (official)
-  /^https:\/\/[^.]+\.crowdin\.dev$/,
-  /^https:\/\/[^.]+\.[^.]+\.crowdin\.dev$/,
-  /^https:\/\/.+\.test\.crowdin\.com$/,
-  /^https:\/\/.+\.e-test\.crowdin\.com$/,
+  /^https:\/\/[a-z0-9-]+\.(api\.)?crowdin\.com$/i, // <org>.crowdin.com, <org>.api.crowdin.com (enterprise)
+  /^https:\/\/(api\.)?crowdin\.com$/i, // crowdin.com, api.crowdin.com (official)
 ];
 
 // Documented config `update_option` values → API enum.
@@ -19,6 +17,14 @@ const UPDATE_OPTION_MAP = {
   update_as_unapproved: 'keep_translations',
   update_without_changes: 'keep_translations_and_approvals',
 } as const;
+
+export const INVALID_BASE_URL_MESSAGE =
+  'base_url must be a Crowdin URL (e.g. https://api.crowdin.com or https://<org>.crowdin.com)';
+
+export function isCrowdinBaseUrl(url: string): boolean {
+  const normalized = normalizeBaseUrl(url);
+  return BASE_URL_PATTERNS.some((pattern) => pattern.test(normalized)) || isUrlForTesting(normalized);
+}
 
 // Strips a trailing /api, /api/v2, or slash.
 function normalizeBaseUrl(url: string): string {
@@ -64,11 +70,9 @@ export const ConfigSchema = z
     basePath: z.string().default('.'),
     baseUrl: z
       .string()
-      .default('https://api.crowdin.com')
+      .default(DEFAULT_BASE_URL)
       .transform(normalizeBaseUrl)
-      .refine((url) => BASE_URL_PATTERNS.some((pattern) => pattern.test(url)), {
-        error: 'base_url must be a Crowdin URL (e.g. https://api.crowdin.com or https://<org>.crowdin.com)',
-      }),
+      .refine(isCrowdinBaseUrl, { error: INVALID_BASE_URL_MESSAGE }),
     preserveHierarchy: coercedBoolean.default(false),
     ignoreHiddenFiles: coercedBoolean.default(true),
     exportLanguages: z.array(z.string()).optional(),

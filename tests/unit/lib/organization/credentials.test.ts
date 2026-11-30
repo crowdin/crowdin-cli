@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { buildCredentials, getOrganization, isUrlForTesting } from '@/lib/organization/credentials.ts';
+import {
+  buildBaseUrl,
+  buildCredentials,
+  getOrganization,
+  isOrganizationName,
+  isUrlForTesting,
+} from '@/lib/organization/credentials.ts';
 
 describe('getOrganization', () => {
   test('extracts enterprise organization like java implementation', () => {
@@ -32,6 +38,12 @@ describe('isUrlForTesting', () => {
     expect(isUrlForTesting('https://Daanya.crowdin.com')).toBe(false);
     expect(isUrlForTesting('https://crowdin.com')).toBe(false);
   });
+
+  test('rejects hosts smuggled in before the test domain', () => {
+    expect(isUrlForTesting('https://evil.com/x.test.crowdin.com')).toBe(false);
+    expect(isUrlForTesting('https://evil.com#.e-test.crowdin.com')).toBe(false);
+    expect(isUrlForTesting('https://16909060/x.crowdin.dev')).toBe(false);
+  });
 });
 
 describe('buildCredentials', () => {
@@ -56,5 +68,49 @@ describe('buildCredentials', () => {
       expect(url(credentials)).toBe(expected);
       expect('baseUrl' in credentials).toBe(false);
     }
+  });
+});
+
+describe('buildBaseUrl', () => {
+  test('builds the Enterprise base url for an organization and the crowdin.com one otherwise', () => {
+    expect(buildBaseUrl('acme')).toBe('https://acme.api.crowdin.com');
+    expect(buildBaseUrl(null)).toBe('https://api.crowdin.com');
+    expect(buildBaseUrl(undefined)).toBe('https://api.crowdin.com');
+    expect(buildBaseUrl('')).toBe('https://api.crowdin.com');
+  });
+});
+
+describe('isOrganizationName', () => {
+  // Whatever name passes, the base URL built from it must point at that organization's Crowdin host.
+  test('every accepted name yields its own api.crowdin.com host', () => {
+    const chars = [...'aZ0-./#?@:\\%_~ '];
+    let seed = 1;
+    const next = () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    const leaks: string[] = [];
+    let accepted = 0;
+
+    for (let i = 0; i < 20000; i++) {
+      const name = Array.from(
+        { length: 1 + Math.floor(next() * 6) },
+        () => chars[Math.floor(next() * chars.length)],
+      ).join('');
+
+      if (!isOrganizationName(name)) {
+        continue;
+      }
+
+      accepted++;
+      const host = URL.parse(buildBaseUrl(name))?.hostname;
+
+      if (host !== `${name.toLowerCase()}.api.crowdin.com`) {
+        leaks.push(`${name} -> ${host}`);
+      }
+    }
+
+    expect(leaks).toEqual([]);
+    expect(accepted).toBeGreaterThan(500);
   });
 });

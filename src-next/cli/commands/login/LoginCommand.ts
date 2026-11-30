@@ -10,10 +10,8 @@ import type { Output } from '@/cli/utils/output.ts';
 import { buildUserAgent } from '@/cli/utils/userAgent.ts';
 import { withSpinner } from '@/cli/utils/withSpinner.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
-import { buildCredentials } from '@/lib/organization/credentials.ts';
+import { buildBaseUrl, buildCredentials } from '@/lib/organization/credentials.ts';
 import { loginView } from './views.ts';
-
-const DEFAULT_BASE_URL = 'https://api.crowdin.com';
 
 export default class LoginCommand {
   constructor(private getOutput: GetOutput) {}
@@ -37,7 +35,7 @@ export default class LoginCommand {
     // No options and no prompts on purpose: `login` is the unattended half of `init`, and the
     // browser authorization already settles both the token and the organization it belongs to.
     const authorization = await this.authorizeViaBrowser(output);
-    const baseUrl = authorization.domain ? `https://${authorization.domain}.api.crowdin.com` : DEFAULT_BASE_URL;
+    const baseUrl = buildBaseUrl(authorization.domain);
 
     const user = await this.getAuthorizedUser(authorization.accessToken, baseUrl, output);
     const saved = await this.writeCredentials(authorization.accessToken, baseUrl);
@@ -60,10 +58,8 @@ export default class LoginCommand {
     return authorizeViaBrowser(output);
   }
 
-  // The default base URL is what every command already falls back to, so only an Enterprise one is
-  // worth persisting.
   protected async writeCredentials(apiToken: string, url: string): Promise<boolean> {
-    return saveCredentials({ apiToken, baseUrl: url === DEFAULT_BASE_URL ? undefined : url });
+    return saveCredentials({ apiToken, baseUrl: url });
   }
 
   private async getAuthorizedUser(apiToken: string, url: string, output: Output) {

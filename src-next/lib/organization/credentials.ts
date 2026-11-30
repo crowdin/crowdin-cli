@@ -2,6 +2,13 @@ import type { Credentials } from '@crowdin/crowdin-api-client';
 
 const CROWDIN_API_DOMAIN = 'api.crowdin.com';
 
+export const DEFAULT_BASE_URL = `https://${CROWDIN_API_DOMAIN}`;
+
+/** A bare Enterprise organization name: one hostname label, nothing that could redirect the URL. */
+export function isOrganizationName(name: string): boolean {
+  return /^[a-z0-9-]+$/i.test(name);
+}
+
 /**
  * Extracts the Crowdin Enterprise organization name from a base URL. Returns undefined for the
  * standard crowdin.com host.
@@ -21,22 +28,9 @@ export function getOrganization(baseUrl: string): string | undefined {
 /** Internal Crowdin dev/test hosts. */
 export function isUrlForTesting(baseUrl: string): boolean {
   return (
-    /^https:\/\/[^.]+\.crowdin\.dev(\/api\/v2)?$/.test(baseUrl) ||
-    /^https:\/\/[^.]+\.[^.]+\.crowdin\.dev(\/api\/v2)?$/.test(baseUrl) ||
-    /^https:\/\/.+\.test\.crowdin\.com(\/api\/v2)?$/.test(baseUrl) ||
-    /^https:\/\/.+\.e-test\.crowdin\.com(\/api\/v2)?$/.test(baseUrl)
+    /^https:\/\/([a-z0-9-]+\.){1,2}crowdin\.dev(\/api\/v2)?$/i.test(baseUrl) ||
+    /^https:\/\/([a-z0-9-]+\.)+(e-)?test\.crowdin\.com(\/api\/v2)?$/i.test(baseUrl)
   );
-}
-
-/** The api domain a testing host carries; undefined elsewhere, where the client's default applies. */
-function getApiDomain(baseUrl: string, organization: string | undefined): string | undefined {
-  if (!isUrlForTesting(baseUrl)) {
-    return undefined;
-  }
-
-  const host = baseUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-
-  return organization ? host.replace(new RegExp(`^${organization}\\.`, 'i'), '') : host;
 }
 
 /**
@@ -57,4 +51,20 @@ export function buildApiUrl(baseUrl: string): string {
   const apiDomain = getApiDomain(baseUrl, organization) ?? CROWDIN_API_DOMAIN;
 
   return `https://${organization ? `${organization}.` : ''}${apiDomain}/api/v2`;
+}
+
+/** The api domain a testing host carries; undefined elsewhere, where the client's default applies. */
+function getApiDomain(baseUrl: string, organization: string | undefined): string | undefined {
+  if (!isUrlForTesting(baseUrl)) {
+    return undefined;
+  }
+
+  const host = baseUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+
+  return organization ? host.replace(new RegExp(`^${organization}\\.`, 'i'), '') : host;
+}
+
+/** The base URL for an Enterprise organization, or the crowdin.com one when there is none. */
+export function buildBaseUrl(organization: string | null | undefined): string {
+  return organization ? `https://${organization}.${CROWDIN_API_DOMAIN}` : DEFAULT_BASE_URL;
 }
