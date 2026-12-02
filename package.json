@@ -52,7 +52,7 @@
     "@biomejs/biome": "^2.6.9",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/git": "^11.0.1",
-    "@types/bun": "1.4.2",
+    "@types/bun": "1.4.5",
     "@types/js-yaml": "^4.0.9",
     "husky": "^9.1.7",
     "knip": "^6.50.0",
