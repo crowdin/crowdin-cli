@@ -122,6 +122,149 @@ describe('InitCommand', () => {
     expect(savedCredentials).toEqual([[apiToken, 'https://enterprise.api.crowdin.com']]);
   });
 
+  test.each([
+    ['https://acme.env.crowdin.dev', 'https://acme.env.crowdin.dev', 'https://acme.env.crowdin.dev/api/v2'],
+    ['https://crowdin.com/api/', 'https://api.crowdin.com', 'https://api.crowdin.com/api/v2'],
+    ['https://acme.crowdin.com/api/v2', 'https://acme.api.crowdin.com', 'https://acme.api.crowdin.com/api/v2'],
+  ])('verifies and saves --base-url %s as %s', async (flag, savedUrl, apiUrl) => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+    const verifiedAt: string[] = [];
+    const savedCredentials: unknown[][] = [];
+
+    // @ts-expect-error
+    command.getAuthorizedUser = async (client: { usersApi: { url: string } }) => {
+      verifiedAt.push(client.usersApi.url);
+      return { data: { id: 1 } };
+    };
+    // @ts-expect-error
+    command.selectProject = async () => ({ data: { id: 1 } });
+    // @ts-expect-error
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
+
+    const commandContext = {
+      optsWithGlobals: () => ({
+        ...globalOptions,
+        token: 'a'.repeat(80),
+        baseUrl: flag,
+        basePath: '.',
+        source: '/src/**/*.json',
+        translation: '/locale/%locale%/%original_file_name%',
+        preserveHierarchy: true,
+      }),
+    } as Command;
+
+    await command.defaultAction(commandContext);
+
+    expect(verifiedAt).toEqual([apiUrl]);
+    expect(savedCredentials).toEqual([['a'.repeat(80), savedUrl]]);
+    expect(await Bun.file(join(tempDir, 'crowdin.yml')).text()).toContain(`"base_url": "${savedUrl}"`);
+  });
+
+  test('browser login organization wins over --base-url', async () => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+    const savedCredentials: unknown[][] = [];
+
+    // @ts-expect-error
+    command.readSavedToken = async () => undefined;
+    // @ts-expect-error
+    command.authorizeViaBrowser = async () => ({ accessToken: 'b'.repeat(80), domain: 'other' });
+    // @ts-expect-error
+    command.getAuthorizedUser = async () => ({ data: { id: 1 } });
+    // @ts-expect-error
+    command.selectProject = async () => ({ data: { id: 1 } });
+    // @ts-expect-error
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
+
+    const commandContext = {
+      optsWithGlobals: () => ({
+        ...globalOptions,
+        baseUrl: 'https://acme.crowdin.com',
+        basePath: '.',
+        source: '/src/**/*.json',
+        translation: '/locale/%locale%/%original_file_name%',
+        preserveHierarchy: true,
+      }),
+    } as Command;
+
+    await command.defaultAction(commandContext);
+
+    expect(savedCredentials).toEqual([['b'.repeat(80), 'https://other.api.crowdin.com']]);
+  });
+
+  test('verifies and saves the organization typed at the Enterprise prompt', async () => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+    const verifiedAt: string[] = [];
+    const savedCredentials: unknown[][] = [];
+
+    // @ts-expect-error
+    command.isEnterprise = async () => true;
+    // @ts-expect-error
+    command.getEnterpriseDomain = async () => 'acme';
+    // @ts-expect-error
+    command.getAuthorizedUser = async (client: { usersApi: { url: string } }) => {
+      verifiedAt.push(client.usersApi.url);
+      return { data: { id: 1 } };
+    };
+    // @ts-expect-error
+    command.selectProject = async () => ({ data: { id: 1 } });
+    // @ts-expect-error
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
+
+    const commandContext = {
+      optsWithGlobals: () => ({
+        ...globalOptions,
+        token: 'a'.repeat(80),
+        basePath: '.',
+        source: '/src/**/*.json',
+        translation: '/locale/%locale%/%original_file_name%',
+        preserveHierarchy: true,
+      }),
+    } as Command;
+
+    await command.defaultAction(commandContext);
+
+    expect(verifiedAt).toEqual(['https://acme.api.crowdin.com/api/v2']);
+    expect(savedCredentials).toEqual([['a'.repeat(80), 'https://acme.api.crowdin.com']]);
+  });
+
+  test('verifies a typed token against the --base-url host', async () => {
+    const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
+    const verifiedAt: string[] = [];
+    const savedCredentials: unknown[][] = [];
+
+    // @ts-expect-error
+    command.readSavedToken = async () => undefined;
+    // @ts-expect-error
+    command.authorizeViaBrowser = async () => null;
+    // @ts-expect-error
+    command.getToken = async () => 'c'.repeat(80);
+    // @ts-expect-error
+    command.getAuthorizedUser = async (client: { usersApi: { url: string } }) => {
+      verifiedAt.push(client.usersApi.url);
+      return { data: { id: 1 } };
+    };
+    // @ts-expect-error
+    command.selectProject = async () => ({ data: { id: 1 } });
+    // @ts-expect-error
+    command.writeCredentials = async (...args: unknown[]) => savedCredentials.push(args) > 0;
+
+    const commandContext = {
+      optsWithGlobals: () => ({
+        ...globalOptions,
+        baseUrl: 'https://acme.env.crowdin.dev',
+        basePath: '.',
+        source: '/src/**/*.json',
+        translation: '/locale/%locale%/%original_file_name%',
+        preserveHierarchy: true,
+      }),
+    } as Command;
+
+    await command.defaultAction(commandContext);
+
+    expect(verifiedAt).toEqual(['https://acme.env.crowdin.dev/api/v2']);
+    expect(savedCredentials).toEqual([['c'.repeat(80), 'https://acme.env.crowdin.dev']]);
+  });
+
   test('does not overwrite existing config file', async () => {
     const globalOptions = {
       verbose: false,
@@ -373,7 +516,7 @@ describe('InitCommand', () => {
     };
 
     // @ts-expect-error - exercising the private promptForVerifiedToken
-    const result = await command.promptForVerifiedToken(undefined, output);
+    const result = await command.promptForVerifiedToken('https://api.crowdin.com', output);
 
     expect(result.token).toBe('good-token');
     expect(tokenCall).toBe(2);
@@ -396,7 +539,7 @@ describe('InitCommand', () => {
     };
 
     // @ts-expect-error - exercising the private promptForVerifiedToken
-    expect(command.promptForVerifiedToken(undefined, output)).rejects.toThrow('Rate limit exceeded');
+    expect(command.promptForVerifiedToken('https://api.crowdin.com', output)).rejects.toThrow('Rate limit exceeded');
     expect(tokenCall).toBe(1);
   });
 

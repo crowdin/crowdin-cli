@@ -16,10 +16,17 @@ import { buildUserAgent } from '@/cli/utils/userAgent.ts';
 import { withSpinner } from '@/cli/utils/withSpinner.ts';
 import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import { generate } from '@/lib/config/yamlGenerator.ts';
-import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl } from '@/lib/config.ts';
+import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl, normalizeBaseUrl } from '@/lib/config.ts';
 import patterns, { validTranslationPattern } from '@/lib/export/patterns.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
-import { buildBaseUrl, DEFAULT_BASE_URL, getOrganization, isOrganizationName } from '@/lib/organization/credentials.ts';
+import {
+  buildBaseUrl,
+  buildCredentials,
+  DEFAULT_BASE_URL,
+  getOrganization,
+  isOrganizationName,
+  isUrlForTesting,
+} from '@/lib/organization/credentials.ts';
 import { basePath, baseUrl, noPreserveHierarchy, projectId, source, token, translation } from '../common/options.ts';
 import { destination, quiet } from './options.ts';
 
@@ -105,7 +112,7 @@ export default class InitCommand {
     }
 
     let apiToken: string | undefined = options.token ?? undefined;
-    let domain: string | undefined = options.baseUrl ? getOrganization(options.baseUrl) : undefined;
+    let baseUrl = options.baseUrl ? this.canonicalBaseUrl(options.baseUrl) : DEFAULT_BASE_URL;
 
     if (apiToken === undefined) {
       const savedToken = await this.readSavedToken();
@@ -123,23 +130,24 @@ export default class InitCommand {
       if (authorization) {
         authorizedViaBrowser = true;
         apiToken = authorization.accessToken;
-        domain = authorization.domain ?? undefined;
+        baseUrl = buildBaseUrl(authorization.domain);
       }
     }
 
-    if (!authorizedViaBrowser && domain === undefined && (await this.isEnterprise(output))) {
-      domain = await this.getEnterpriseDomain(output);
+    if (!authorizedViaBrowser && !options.baseUrl && (await this.isEnterprise(output))) {
+      baseUrl = buildBaseUrl(await this.getEnterpriseDomain(output));
     }
 
     let apiClient: Client;
 
     if (apiToken === undefined) {
       // Interactive token entry: let an invalid token be re-typed instead of aborting the whole init.
-      const verified = await this.promptForVerifiedToken(domain, output);
+      const verified = await this.promptForVerifiedToken(baseUrl, output);
+
       apiToken = verified.token;
       apiClient = verified.client;
     } else {
-      apiClient = this.createApiClient(apiToken, domain);
+      apiClient = this.createApiClient(apiToken, baseUrl);
       await this.getAuthorizedUser(apiClient, output);
     }
 
@@ -147,14 +155,13 @@ export default class InitCommand {
     const projectDirectory = await this.selectProjectDirectory(options, output);
     const sourcePattern = await this.selectSourcePattern(options, output);
     const translationPattern = await this.selectTranslationPattern(options, output);
-    const apiBaseUrl = domain ? buildBaseUrl(domain) : options.baseUrl || DEFAULT_BASE_URL;
-    const apiTokenWritten = await this.writeCredentials(apiToken, apiBaseUrl);
+    const apiTokenWritten = await this.writeCredentials(apiToken, baseUrl);
 
     const config = generate({
       projectId: project.data.id,
       apiToken: apiTokenWritten ? undefined : apiToken,
       basePath: projectDirectory,
-      baseUrl: apiBaseUrl,
+      baseUrl,
       preserveHierarchy: options.preserveHierarchy,
       ignoreHiddenFiles: true,
       files: [
@@ -189,13 +196,10 @@ export default class InitCommand {
     return apiToken;
   }
 
-  private async promptForVerifiedToken(
-    domain: string | undefined,
-    output: Output,
-  ): Promise<{ token: string; client: Client }> {
+  private async promptForVerifiedToken(baseUrl: string, output: Output): Promise<{ token: string; client: Client }> {
     while (true) {
       const token = await this.getToken(output);
-      const client = this.createApiClient(token, domain);
+      const client = this.createApiClient(token, baseUrl);
 
       try {
         await this.getAuthorizedUser(client, output);
@@ -212,8 +216,14 @@ export default class InitCommand {
     }
   }
 
-  private createApiClient(token: string, domain: string | undefined): Client {
-    return new Client({ token, organization: domain }, { userAgent: buildUserAgent() });
+  private createApiClient(token: string, baseUrl: string): Client {
+    return new Client(buildCredentials(token, baseUrl), { userAgent: buildUserAgent() });
+  }
+
+  // Testing hosts carry their own API domain, so they are kept; the rest get the standard form.
+  private canonicalBaseUrl(flag: string): string {
+    const url = normalizeBaseUrl(flag);
+    return isUrlForTesting(url) ? url : buildBaseUrl(getOrganization(url));
   }
 
   private async readSavedToken(): Promise<string | undefined> {
