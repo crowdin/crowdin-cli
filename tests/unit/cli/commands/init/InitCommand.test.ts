@@ -77,6 +77,18 @@ describe('InitCommand', () => {
     expect(config).toContain('"translation": "/locale/%locale%/%original_file_name%"');
   });
 
+  test('writes config to an absolute destination as given', async () => {
+    const command = new InitCommand(() => createOutput(globalOptions));
+    const destination = join(tempDir, 'absolute.yml');
+    const commandContext = {
+      optsWithGlobals: () => ({ ...globalOptions, destination, quiet: true, preserveHierarchy: true }),
+    } as Command;
+
+    await command.defaultAction(commandContext);
+
+    expect(await Bun.file(destination).exists()).toBe(true);
+  });
+
   test('writes enterprise base url from provided organization url', async () => {
     const command = new InitCommand(() => createOutput(globalOptions)) as InitCommand & Record<string, unknown>;
     const apiToken = 'a'.repeat(80);

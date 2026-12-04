@@ -210,7 +210,7 @@ function envKeyLayer(raw: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-// Reads the shell/.env variable named by a `<key>_env` config value, or undefined if unset/absent.
+// Reads the environment variable named by a `<key>_env` config value, or undefined if unset/absent.
 function envVar(raw: Record<string, unknown>, envKey: string): string | undefined {
   return raw[envKey] != null ? process.env[String(raw[envKey])] : undefined;
 }
