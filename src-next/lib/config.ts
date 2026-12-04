@@ -27,7 +27,7 @@ export function isCrowdinBaseUrl(url: string): boolean {
 }
 
 // Strips a trailing /api, /api/v2, or slash.
-function normalizeBaseUrl(url: string): string {
+export function normalizeBaseUrl(url: string): string {
   return url.replace(/\/(api(\/|\/v2\/?)?)?$/, '');
 }
 
