@@ -31,6 +31,7 @@ describe('globToRegex', () => {
     expect(globToRegex('file[12].json')).toBe('file[12]\\.json');
     expect(globToRegex('file[a-c].json')).toBe('file[a-c]\\.json');
     expect(globToRegex('file[!12].json')).toBe('file[^12]\\.json');
+    expect(globToRegex('file[^12].json')).toBe('file[^12]\\.json');
   });
 
   // A '[' with no ']' in the same segment is a literal bracket in a file name, not a set.
@@ -62,6 +63,18 @@ describe('matchesSourcePattern', () => {
     expect(matchesSourcePattern('resources/en/file1.json', '/resources/en/file[12].json', true)).toBe(true);
     expect(matchesSourcePattern('resources/en/file3.json', '/resources/en/file[12].json', true)).toBe(false);
     expect(matchesSourcePattern('resources/en/fileb.json', '/resources/**/file[a-c].json', true)).toBe(true);
+  });
+
+  test.each([
+    ['^', true],
+    ['^', false],
+    ['!', true],
+    ['!', false],
+  ])('matches negated character sets written with %s (preserveHierarchy %p)', (negation, preserveHierarchy) => {
+    const pattern = `/src/[${negation}a]/test.json`;
+
+    expect(matchesSourcePattern('src/b/test.json', pattern, preserveHierarchy)).toBe(true);
+    expect(matchesSourcePattern('src/a/test.json', pattern, preserveHierarchy)).toBe(false);
   });
 
   test('matches only trailing segments when preserveHierarchy is false', () => {

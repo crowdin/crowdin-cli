@@ -71,6 +71,29 @@ describe('SourceFileLoader', () => {
     });
   });
 
+  describe('negated character sets', () => {
+    beforeEach(async () => {
+      await Bun.write(`${tempDir}/src/a/test.json`, '{}');
+      await Bun.write(`${tempDir}/src/b/test.json`, '{}');
+    });
+
+    test.each(['^', '!'])('excludes the set from the source pattern with %s', (negation) => {
+      const loader = new SourceFileLoader(buildConfig(tempDir, {}));
+      expect(loader.getFilePathsForPattern(`/src/[${negation}a]/test.json`)).toEqual(['src/b/test.json']);
+    });
+
+    test.each(['^', '!'])('excludes the set from an ignore pattern with %s', (negation) => {
+      const loader = new SourceFileLoader(buildConfig(tempDir, {}));
+
+      // biome-ignore format: one argument per line
+      expect(
+        loader.getFilePathsForPattern('/src/*/test.json', [`/src/[${negation}a]/test.json`])
+      ).toEqual([
+        'src/a/test.json',
+      ]);
+    });
+  });
+
   test('excludes hidden files by default (ignore_hidden_files)', async () => {
     await Bun.write(`${tempDir}/app.json`, '{}');
     await Bun.write(`${tempDir}/.hidden.json`, '{}');
