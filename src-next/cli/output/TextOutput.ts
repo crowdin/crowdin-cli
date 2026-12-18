@@ -1,4 +1,15 @@
-import { cancel, intro, outro, S_ERROR, S_INFO, S_SUCCESS, S_WARN, type SpinnerResult, spinner } from '@clack/prompts';
+import {
+  cancel,
+  intro,
+  outro,
+  S_ERROR,
+  S_INFO,
+  S_SUCCESS,
+  S_WARN,
+  type SpinnerResult,
+  spinner,
+  unicode,
+} from '@clack/prompts';
 import { Table } from 'console-table-printer';
 import { BaseOutput, type DiagnosticLevel, type SpinnerOperation, type TableGrid, type View } from './BaseOutput.ts';
 import { colors } from './colors.ts';
@@ -33,30 +44,85 @@ export class TextOutput extends BaseOutput {
     },
   });
 
+  private static readonly STATUS_FRAMES = unicode
+    ? ['\u25D2', '\u25D0', '\u25D3', '\u25D1']
+    : ['\u2022', 'o', 'O', '0'];
+
   private readonly spinners: Record<string, SpinnerResult> = {};
 
+  private statusLine?: { message: string; frame: number; timer: Timer };
+
+  /**
+   * Ctrl+C would otherwise leave the line on screen with no newline after it, and the shell's
+   * prompt would land on it. Once the line is gone the signal goes out again, so the process
+   * still dies of SIGINT the way it would have.
+   */
+  private readonly onInterrupt = () => {
+    this.status(undefined);
+    process.kill(process.pid, 'SIGINT');
+  };
+
   override intro(message: string): void {
-    intro(message);
+    this.aboveStatus(() => intro(message));
   }
 
   override outro(message: string): void {
-    outro(message);
+    this.aboveStatus(() => outro(message));
   }
 
   override cancel(message: string): void {
-    cancel(message);
+    this.aboveStatus(() => cancel(message));
   }
 
   override log(data: string): void {
-    console.log(data);
+    this.aboveStatus(() => console.log(data));
   }
 
   override success(message: string): void {
-    console.log(`${colors.green(S_SUCCESS)}  ${message}`);
+    this.aboveStatus(() => console.log(`${colors.green(S_SUCCESS)}  ${message}`));
   }
 
   override info(message: string): void {
-    console.log(`${colors.blue(S_INFO)}  ${message}`);
+    this.aboveStatus(() => console.log(`${colors.blue(S_INFO)}  ${message}`));
+  }
+
+  override error(message: string, options?: { code?: number }): void {
+    this.aboveStatus(() => super.error(message, options));
+  }
+
+  override warning(message: string): void {
+    this.aboveStatus(() => super.warning(message));
+  }
+
+  /**
+   * Drawn by hand rather than with a clack spinner: lines get printed above this one while it
+   * runs, and clack's spinner redraws over whatever was written since its last frame.
+   */
+  override status(message?: string): void {
+    if (!this.options.progress || !process.stdout.isTTY) {
+      return;
+    }
+
+    if (message === undefined) {
+      if (this.statusLine) {
+        clearInterval(this.statusLine.timer);
+        process.removeListener('SIGINT', this.onInterrupt);
+        this.statusLine = undefined;
+        this.eraseStatus();
+      }
+
+      return;
+    }
+
+    if (this.statusLine) {
+      this.statusLine.message = message;
+      return;
+    }
+
+    // unref: a status left up must not hold the process open after the command is done
+    this.statusLine = { message, frame: 0, timer: setInterval(() => this.drawStatus(), 80).unref() };
+    process.once('SIGINT', this.onInterrupt);
+    this.drawStatus();
   }
 
   grid({ columns, rows }: TableGrid): void {
@@ -71,13 +137,13 @@ export class TextOutput extends BaseOutput {
 
     table.addRows(rows);
 
-    console.log(table.render());
+    this.aboveStatus(() => console.log(table.render()));
   }
 
   table(data: object | unknown[]): void {
     // Not console.table: it bolds the header row on a TTY and ignores --no-colors.
     // trimEnd because the rendered grid ends in a newline and console.log adds its own.
-    console.log(Bun.inspect.table(data, { colors: this.options.colors }).trimEnd());
+    this.aboveStatus(() => console.log(Bun.inspect.table(data, { colors: this.options.colors }).trimEnd()));
   }
 
   list<T>(items: T[], view: View<T>, { empty }: { empty?: string } = {}): void {
@@ -89,13 +155,15 @@ export class TextOutput extends BaseOutput {
       return;
     }
 
-    for (const item of items) {
-      console.log(`${colors.cyan(S_SUCCESS)}  ${view.text(item)}`);
-    }
+    this.aboveStatus(() => {
+      for (const item of items) {
+        console.log(`${colors.cyan(S_SUCCESS)}  ${view.text(item)}`);
+      }
+    });
   }
 
   item<T>(value: T, view: View<T>, { mark = true }: { mark?: boolean } = {}): void {
-    console.log(mark ? `${colors.cyan(S_SUCCESS)}  ${view.text(value)}` : view.text(value));
+    this.aboveStatus(() => console.log(mark ? `${colors.cyan(S_SUCCESS)}  ${view.text(value)}` : view.text(value)));
   }
 
   override spinner(identifier: string, operation: SpinnerOperation, message: string): void {
@@ -122,5 +190,57 @@ export class TextOutput extends BaseOutput {
   protected diagnosticLine(level: DiagnosticLevel, message: string): string {
     const symbol = level === 'error' ? colors.red(S_ERROR) : colors.yellow(S_WARN);
     return `${symbol}  ${message}`;
+  }
+
+  private aboveStatus(write: () => void): void {
+    if (!this.statusLine) {
+      write();
+      return;
+    }
+
+    this.eraseStatus();
+    write();
+    this.drawStatus();
+  }
+
+  private drawStatus(): void {
+    if (!this.statusLine) {
+      return;
+    }
+
+    const frames = TextOutput.STATUS_FRAMES;
+    const frame = frames[this.statusLine.frame++ % frames.length] as string;
+    // A wrapped line leaves its first rows behind when erased, so the message has to fit the
+    // terminal: the frame and its two spaces take three columns, and the last one stays free.
+    const message = TextOutput.fitWidth(this.statusLine.message, (process.stdout.columns || 80) - 4);
+
+    this.eraseStatus();
+    process.stdout.write(`${colors.magenta(frame)}  ${message}`);
+  }
+
+  // Measured in terminal columns, not characters: a CJK character or an emoji takes two.
+  private static fitWidth(text: string, width: number): string {
+    if (Bun.stringWidth(text) <= width) {
+      return text;
+    }
+
+    let fitted = '';
+    let used = 0;
+
+    for (const { segment } of new Intl.Segmenter().segment(text)) {
+      used += Bun.stringWidth(segment);
+
+      if (used > width) {
+        break;
+      }
+
+      fitted += segment;
+    }
+
+    return fitted;
+  }
+
+  private eraseStatus(): void {
+    process.stdout.write('\r\u001b[2K');
   }
 }

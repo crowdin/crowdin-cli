@@ -17,6 +17,7 @@ import CliError from '@/cli/errors/CliError.ts';
 import WrongLanguageError from '@/cli/errors/WrongLanguageError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
+import { UploadStatus } from '@/cli/output/UploadStatus.ts';
 import type { Output } from '@/cli/output.ts';
 import type { StorageService } from '@/cli/services/StorageService.ts';
 import type { ImportProgress } from '@/cli/services/TranslationService.ts';
@@ -176,40 +177,43 @@ export default class UploadTranslationsCommand {
     // What json/toon report at the end. Text streams per-file messages instead, so it stays empty.
     const uploadedFiles: UploadedFile[] = [];
 
-    const tasks = entries.map((entry) => async () => {
-      const localFilePath = path.join(basePath, entry.translationPath);
+    const uploadStatus = new UploadStatus(output, entries.length);
+    const tasks = entries.map((entry) =>
+      uploadStatus.track(entry.translationPath, async () => {
+        const localFilePath = path.join(basePath, entry.translationPath);
 
-      if (!(await Bun.file(localFilePath).exists())) {
-        output.warning(`File '${entry.translationPath}' does not exist in the specified location`);
-        uploadedFiles.push({ path: entry.translationPath, action: 'skipped', reason: 'not found locally' });
-        return;
-      }
+        if (!(await Bun.file(localFilePath).exists())) {
+          output.warning(`File '${entry.translationPath}' does not exist in the specified location`);
+          uploadedFiles.push({ path: entry.translationPath, action: 'skipped', reason: 'not found locally' });
+          return;
+        }
 
-      if (options.dryrun) {
-        output.info(`File '${entry.translationPath}' would be queued for translations import`);
-        return;
-      }
+        if (options.dryrun) {
+          output.info(`File '${entry.translationPath}' would be queued for translations import`);
+          return;
+        }
 
-      const storage = await storageService.addStorage(Bun.file(localFilePath));
+        const storage = await storageService.addStorage(Bun.file(localFilePath));
 
-      output.info(`Importing translations for file '${entry.translationPath}'`);
+        output.info(`Importing translations for file '${entry.translationPath}'`);
 
-      const skipReason = await importEntry(storage.id, entry, (status) =>
-        output.debug(
-          `Importing translations for file '${entry.translationPath}' (${status.progress}%) (${status.identifier})`,
-        ),
-      );
+        const skipReason = await importEntry(storage.id, entry, (status) =>
+          output.debug(
+            `Importing translations for file '${entry.translationPath}' (${status.progress}%) (${status.identifier})`,
+          ),
+        );
 
-      if (skipReason) {
-        uploadedFiles.push({ path: entry.translationPath, action: 'skipped', reason: skipReason });
-        return;
-      }
+        if (skipReason) {
+          uploadedFiles.push({ path: entry.translationPath, action: 'skipped', reason: skipReason });
+          return;
+        }
 
-      output.success(`File '${entry.translationPath}'`);
-      uploadedFiles.push({ path: entry.translationPath, action: 'uploaded' });
-    });
+        output.success(`File '${entry.translationPath}'`);
+        uploadedFiles.push({ path: entry.translationPath, action: 'uploaded' });
+      }),
+    );
 
-    const results = await runConcurrently(tasks);
+    const results = await runConcurrently(tasks).finally(() => uploadStatus.stop());
 
     // Text already streamed a line per file, so only the machine formats need the summary.
     // Sorted because the uploads run concurrently, and a machine contract should not depend

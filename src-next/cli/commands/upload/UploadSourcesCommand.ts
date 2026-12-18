@@ -26,6 +26,7 @@ import FileExistsError from '@/cli/errors/FileExistsError.ts';
 import FileInUpdateError from '@/cli/errors/FileInUpdateError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
+import { UploadStatus } from '@/cli/output/UploadStatus.ts';
 import type { Output } from '@/cli/output.ts';
 import type { BranchService } from '@/cli/services/BranchService.ts';
 import type { DirectoryService } from '@/cli/services/DirectoryService.ts';
@@ -214,40 +215,50 @@ export default class UploadSourcesCommand {
     }
 
     let hasErrors = false;
+    const uploadStatus = new UploadStatus(
+      output,
+      plan.groups.reduce((count, group) => count + group.files.length, 0),
+    );
 
-    for (const { patterns, fileOptions, files } of plan.groups) {
-      if (files.length === 0) {
-        // plain drops the message but still fails the run: a plain consumer is a script, and a
-        // script that reads success from a broken pattern uploads nothing and says nothing.
-        if (options.output !== 'plain') {
-          output.error(
-            `No sources found for '${patterns.source}' pattern. Check the source paths in your configuration file`,
-          );
+    try {
+      for (const { patterns, fileOptions, files } of plan.groups) {
+        if (files.length === 0) {
+          // plain drops the message but still fails the run: a plain consumer is a script, and a
+          // script that reads success from a broken pattern uploads nothing and says nothing.
+          if (options.output !== 'plain') {
+            output.error(
+              `No sources found for '${patterns.source}' pattern. Check the source paths in your configuration file`,
+            );
+          }
+
+          hasErrors = true;
+          continue;
         }
 
-        hasErrors = true;
-        continue;
-      }
+        if (isStringsBased && patterns.context) {
+          output.warning('Context can not be used for string-based projects');
+        }
 
-      if (isStringsBased && patterns.context) {
-        output.warning('Context can not be used for string-based projects');
-      }
+        const group: SourceGroup = {
+          patterns,
+          fileOptions,
+          // Resolving creates missing labels, and a dry run never sends the ids anyway.
+          labelIds:
+            fileOptions.labels === undefined || options.dryrun
+              ? undefined
+              : await labelService.resolveLabelIds(fileOptions.labels),
+          srxStorageIdPromise: this.uploadSrx(run, patterns),
+        };
+        const results = await runConcurrently(
+          files.map((file) => uploadStatus.track(file.paths.projectPath, () => this.runPlannedFile(run, group, file))),
+        );
 
-      const group: SourceGroup = {
-        patterns,
-        fileOptions,
-        // Resolving creates missing labels, and a dry run never sends the ids anyway.
-        labelIds:
-          fileOptions.labels === undefined || options.dryrun
-            ? undefined
-            : await labelService.resolveLabelIds(fileOptions.labels),
-        srxStorageIdPromise: this.uploadSrx(run, patterns),
-      };
-      const results = await runConcurrently(files.map((file) => () => this.runPlannedFile(run, group, file)));
-
-      if (reportFailures(results, output)) {
-        hasErrors = true;
+        if (reportFailures(results, output)) {
+          hasErrors = true;
+        }
       }
+    } finally {
+      uploadStatus.stop();
     }
 
     if (run.sourceHashes) {
