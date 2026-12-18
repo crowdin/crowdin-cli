@@ -108,6 +108,12 @@ export abstract class BaseOutput {
     }
   }
 
+  /**
+   * A line kept under everything else printed and redrawn in place; `undefined` takes it down.
+   * Text-only: a machine consumer reads the result, not the wait.
+   */
+  status(_message?: string): void {}
+
   protected abstract diagnosticLine(level: DiagnosticLevel, message: string, code?: number): string;
 
   /**
