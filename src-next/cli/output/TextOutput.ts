@@ -44,9 +44,7 @@ export class TextOutput extends BaseOutput {
     },
   });
 
-  private static readonly STATUS_FRAMES = unicode
-    ? ['\u25D2', '\u25D0', '\u25D3', '\u25D1']
-    : ['\u2022', 'o', 'O', '0'];
+  private static readonly STATUS_FRAMES = unicode ? '◒◐◓◑' : '•oO0';
 
   private readonly spinners: Record<string, SpinnerResult> = {};
 
@@ -120,9 +118,11 @@ export class TextOutput extends BaseOutput {
     }
 
     // unref: a status left up must not hold the process open after the command is done
-    this.statusLine = { message, frame: 0, timer: setInterval(() => this.drawStatus(), 80).unref() };
+    const statusLine = { message, frame: 0, timer: setInterval(() => this.drawStatus(statusLine), 80).unref() };
+
+    this.statusLine = statusLine;
     process.once('SIGINT', this.onInterrupt);
-    this.drawStatus();
+    this.drawStatus(statusLine);
   }
 
   grid({ columns, rows }: TableGrid): void {
@@ -193,26 +193,24 @@ export class TextOutput extends BaseOutput {
   }
 
   private aboveStatus(write: () => void): void {
-    if (!this.statusLine) {
+    const { statusLine } = this;
+
+    if (!statusLine) {
       write();
       return;
     }
 
     this.eraseStatus();
     write();
-    this.drawStatus();
+    this.drawStatus(statusLine);
   }
 
-  private drawStatus(): void {
-    if (!this.statusLine) {
-      return;
-    }
-
+  private drawStatus(statusLine: { message: string; frame: number }): void {
     const frames = TextOutput.STATUS_FRAMES;
-    const frame = frames[this.statusLine.frame++ % frames.length] as string;
+    const frame = frames[statusLine.frame++ % frames.length] as string;
     // A wrapped line leaves its first rows behind when erased, so the message has to fit the
     // terminal: the frame and its two spaces take three columns, and the last one stays free.
-    const message = TextOutput.fitWidth(this.statusLine.message, (process.stdout.columns || 80) - 4);
+    const message = TextOutput.fitWidth(statusLine.message, (process.stdout.columns || 80) - 4);
 
     this.eraseStatus();
     process.stdout.write(`${colors.magenta(frame)}  ${message}`);

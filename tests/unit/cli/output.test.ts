@@ -418,12 +418,68 @@ describe('status line', () => {
     expect(process.listenerCount('SIGINT')).toBe(listeners);
   });
 
+  // Emitting SIGINT would reach the test runner's own listeners too, so call ours directly.
+  test('takes the line down on Ctrl+C and lets the signal end the process', () => {
+    const kill = spyOn(process, 'kill').mockImplementation(() => true);
+
+    try {
+      const written = capture(true, () => {
+        createOutput(statusOptions(true)).status('1/2 done');
+        (process.listeners('SIGINT').at(-1) as () => void)();
+      });
+
+      expect(written.endsWith('1/2 done\r\u001b[2K')).toBe(true);
+      expect(kill).toHaveBeenCalledWith(process.pid, 'SIGINT');
+    } finally {
+      kill.mockRestore();
+    }
+  });
+
+  test('redraws with the latest message', () => {
+    const written = capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      output.status('2/2 done');
+      output.info('Summary');
+      output.status(undefined);
+    });
+
+    expect(written).toEndWith('Summary\n\r\u001b[2K◐  2/2 done\r\u001b[2K');
+  });
+
+  test.each(['intro', 'outro', 'cancel'] as const)('prints the %s above the line', (method) => {
+    const written = capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      output[method]('Uploading sources');
+      output.status(undefined);
+    });
+
+    const message = written.indexOf('Uploading sources');
+
+    expect(written.indexOf('◒  1/2 done\r\u001b[2K')).toBeLessThan(message);
+    expect(written.indexOf('◐  1/2 done')).toBeGreaterThan(message);
+  });
+
   test.each([
     ['off a terminal', false, true],
     ['with --no-progress', true, false],
   ])('draws nothing %s', (_name, isTTY, progress) => {
     const written = capture(isTTY, () => {
       const output = createOutput(statusOptions(progress));
+
+      output.status('1/2 done');
+      output.status(undefined);
+    });
+
+    expect(written).toBe('');
+  });
+
+  test.each(['plain', 'json'])('draws nothing in %s output', (format) => {
+    const written = capture(true, () => {
+      const output = createOutput({ ...statusOptions(true), output: format });
 
       output.status('1/2 done');
       output.status(undefined);
