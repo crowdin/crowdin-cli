@@ -20,11 +20,17 @@ export default class SourceFileLoader {
     this.config = config;
   }
 
-  getFilePaths(): string[] {
+  getFilePaths(languageContext?: Omit<IgnoreLanguageContext, 'fileLanguageMapping'>): string[] {
     const filePaths = [];
 
     for (const patterns of this.config.files) {
-      filePaths.push(...this.getFilePathsForPattern(patterns.source, patterns.ignore));
+      filePaths.push(
+        ...this.getFilePathsForPattern(
+          patterns.source,
+          patterns.ignore,
+          languageContext && { ...languageContext, fileLanguageMapping: patterns.languages_mapping },
+        ),
+      );
     }
 
     return filePaths;
