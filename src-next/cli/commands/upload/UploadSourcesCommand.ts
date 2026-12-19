@@ -195,6 +195,8 @@ export default class UploadSourcesCommand {
       projectFiles,
       projectDirectories: projectDirectoryList,
       branchName: branch?.name,
+      languages: project.targetLanguages,
+      serverLanguageMapping: hasManagerAccess(project) ? project.languageMapping : undefined,
     });
 
     if (deleteObsolete) {

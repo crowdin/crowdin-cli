@@ -3,6 +3,7 @@ import { matchesSourcePattern } from '../config/projectFileMatch.ts';
 import SourceFileLoader from '../config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '../config/translationPathResolver.ts';
 import type { Config } from '../config.ts';
+import { expandIgnorePatterns } from '../export/languagePlaceholders.ts';
 import { stripLeadingSlashes, toPosixPath } from '../utils/path.ts';
 
 export interface TranslationMapping {
@@ -56,7 +57,12 @@ export function buildTranslationMapping(
       const localSet = new Set(localSourcePaths.map((p) => toPosixPath(p)));
       // Server files sit at their `dest` path, so match by that when set.
       const searchPattern = patterns.dest ?? patterns.source;
-      const ignore = patterns.ignore ?? [];
+      const ignore = expandIgnorePatterns(
+        patterns.ignore ?? [],
+        languages,
+        serverLanguageMapping,
+        patterns.languages_mapping,
+      );
 
       for (const serverPath of serverSourcePaths) {
         if (localSet.has(serverPath) || !matchesSourcePattern(serverPath, searchPattern, config.preserveHierarchy)) {

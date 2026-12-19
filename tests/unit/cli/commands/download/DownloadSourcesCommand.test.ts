@@ -386,6 +386,46 @@ describe('DownloadSourcesCommand', () => {
       expect(getDownloadUrlSpy).toHaveBeenCalledWith(1);
     });
 
+    test('skips source files matching an ignore pattern with a language placeholder', async () => {
+      const downloadCommand = new DownloadCommand(
+        async () => ({
+          ...config,
+          basePath: tempDir,
+          files: [
+            {
+              source: '/resources/**/*.json',
+              translation: '/%locale%/%original_file_name%',
+              ignore: ['/resources/%two_letters_code%/**'],
+            },
+          ],
+        }),
+        () => output,
+        async () => projectService,
+        async () => branchService,
+        async () => fileService,
+        async () => translationService,
+      );
+
+      spyOn(apiClient.projectsGroupsApi, 'getProject').mockResolvedValue({
+        data: { id: 123, targetLanguages: [{ id: 'uk', twoLettersCode: 'uk' }] },
+      } as never);
+      spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+        data: [
+          { data: { id: 1, path: '/resources/en/messages.json' } },
+          { data: { id: 2, path: '/resources/uk/messages.json' } },
+        ],
+      } as never);
+      const getDownloadUrlSpy = spyOn(fileService, 'getSourceFileDownloadUrl').mockResolvedValue(
+        'https://example.test/messages.json',
+      );
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response('source content'));
+
+      await downloadCommand.sourcesAction(commandContext);
+
+      expect(getDownloadUrlSpy).toHaveBeenCalledTimes(1);
+      expect(getDownloadUrlSpy).toHaveBeenCalledWith(1);
+    });
+
     test('applies dest directly when source has ** and dest has no wildcard', async () => {
       const downloadCommand = new DownloadCommand(
         async () => ({

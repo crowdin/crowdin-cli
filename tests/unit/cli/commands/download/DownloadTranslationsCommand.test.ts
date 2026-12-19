@@ -989,6 +989,39 @@ describe('DownloadTranslationsCommand', () => {
       expect(await Bun.file(join(tempDir, 'resources/fr-FR/secret.json')).exists()).toBe(false);
     });
 
+    test('--all skips server source files matching an ignore pattern with a language placeholder', async () => {
+      await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
+      mockBuildAndDownload([language('fr', 'fr-FR')]);
+      spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+        data: [
+          { data: { id: 1, path: '/resources/en/messages.json' } },
+          { data: { id: 2, path: '/resources/fr-FR/secret.json' } },
+        ],
+      } as never);
+      mockZipEntries([
+        { entryName: 'out/fr-FR/messages.json', content: 'kept' },
+        { entryName: 'out/fr-FR/secret.json', content: 'ignored' },
+      ]);
+
+      commandContext = createCommandContext({ ...globalOptions, all: true, ignoreMatch: true });
+
+      const downloadCommand = createCommandFor({
+        ...config,
+        files: [
+          {
+            source: '/resources/**/*.json',
+            translation: '/out/%locale%/%original_file_name%',
+            ignore: ['/resources/%locale%/**'],
+          },
+        ],
+      });
+
+      await downloadCommand.translationsAction(commandContext);
+
+      expect(await Bun.file(join(tempDir, 'out/fr-FR/messages.json')).text()).toBe('kept');
+      expect(await Bun.file(join(tempDir, 'out/fr-FR/secret.json')).exists()).toBe(false);
+    });
+
     test('pseudo maps all target languages, ignoring export_languages', async () => {
       await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
       mockBuildAndDownload([language('fr', 'fr-FR'), language('de', 'de-DE')]);

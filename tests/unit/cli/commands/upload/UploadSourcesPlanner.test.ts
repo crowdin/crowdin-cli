@@ -56,6 +56,7 @@ function planObsolete({
     projectFiles: new ProjectFileIndex(files as never, branchName),
     projectDirectories: directories as never,
     branchName,
+    languages: [{ id: 'uk', twoLettersCode: 'uk' }] as never,
   });
 
   return {
@@ -157,6 +158,19 @@ describe('UploadSourcesPlanner', () => {
       });
 
       expect(result).toEqual({ files: [3], directories: ['/src/legacy'] });
+    });
+
+    test('keeps files matching an ignore pattern with a language placeholder', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/src/app.json' },
+          { id: 2, path: '/src/uk/app.json' },
+        ],
+        expected: ['/src/app.json'],
+        group: { ignore: ['/src/%two_letters_code%/**'] },
+      });
+
+      expect(result.files).toEqual([]);
     });
 
     test('orders directories deepest first', () => {
@@ -265,6 +279,7 @@ describe('UploadSourcesPlanner', () => {
           deleteObsolete: false,
           projectFiles: new ProjectFileIndex(projectFiles as never),
           projectDirectories: [],
+          languages: [],
         })
         .groups.map((group) =>
           group.files.map((file) => ({

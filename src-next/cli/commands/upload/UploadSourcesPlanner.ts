@@ -1,9 +1,10 @@
 import path from 'node:path';
-import type { SourceFilesModel } from '@crowdin/crowdin-api-client';
+import type { LanguagesModel, ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
 import type { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
 import { matchesExportPattern, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
 import type { Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
+import { expandIgnorePatterns } from '@/lib/export/languagePlaceholders.ts';
 import { prepareDest } from '@/lib/upload/fileOptions.ts';
 import { stripBranchPrefix, stripLeadingSlashes, toProjectPath } from '@/lib/utils/path.ts';
 
@@ -47,6 +48,9 @@ export interface UploadSourcesPlanInput {
   projectFiles: ProjectFileIndex;
   projectDirectories: SourceFilesModel.Directory[];
   branchName?: string;
+  // Fill in language placeholders in `ignore` patterns.
+  languages: LanguagesModel.Language[];
+  serverLanguageMapping?: ProjectsGroupsModel.LanguageMapping;
 }
 
 export interface UploadSourcesPlan {
@@ -120,7 +124,13 @@ export class UploadSourcesPlanner {
     return { action: 'update', paths, projectFile: existing.file, rename: !existing.exact };
   }
 
-  private findObsoleteFiles({ config, projectFiles, expectedProjectFilePaths }: PlanContext) {
+  private findObsoleteFiles({
+    config,
+    projectFiles,
+    expectedProjectFilePaths,
+    languages,
+    serverLanguageMapping,
+  }: PlanContext) {
     // Every file the upload will update or rename, so it's never deleted as obsolete first.
     const retainedFileIds = new Set<number>();
 
@@ -132,10 +142,20 @@ export class UploadSourcesPlanner {
       }
     }
 
+    const groups = config.files.map((group) => ({
+      ...group,
+      ignore: expandIgnorePatterns(group.ignore ?? [], languages, serverLanguageMapping, group.languages_mapping),
+    }));
+
     return projectFiles.files.filter(
       (projectFile) =>
         !retainedFileIds.has(projectFile.id) &&
-        this.isManagedByConfig(projectFile.path, getExportPattern(projectFile.exportOptions), config),
+        this.isManagedByConfig(
+          projectFile.path,
+          getExportPattern(projectFile.exportOptions),
+          groups,
+          config.preserveHierarchy,
+        ),
     );
   }
 
@@ -168,9 +188,10 @@ export class UploadSourcesPlanner {
   private isManagedByConfig(
     projectPath: string,
     fileExportPattern: string | undefined,
-    { files, preserveHierarchy }: Config,
+    groups: Config['files'],
+    preserveHierarchy: boolean,
   ): boolean {
-    return files.some(({ source, dest, translation, ignore }) => {
+    return groups.some(({ source, dest, translation, ignore }) => {
       const pathPattern = dest === undefined ? source : prepareDest(dest, stripLeadingSlashes(source));
 
       if (!matchesSourcePattern(projectPath, pathPattern, preserveHierarchy)) {
