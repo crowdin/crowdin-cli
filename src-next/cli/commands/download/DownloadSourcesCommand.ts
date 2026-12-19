@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { SourceFilesModel } from '@crowdin/crowdin-api-client';
+import type { ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
 import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import { printDryRunPaths } from '@/cli/commands/common/dryRunPaths.ts';
@@ -14,6 +14,7 @@ import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { Output } from '@/cli/output.ts';
 import type { FileService } from '@/cli/services/file/FileService.ts';
 import { downloadToFile, withDownloadedArchive } from '@/cli/utils/downloadToFile.ts';
+import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesManagerSourceFile, matchesSourcePattern, replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
@@ -79,12 +80,7 @@ export default class DownloadSourcesCommand {
     }
 
     const branch = await branchService.resolveBranch(options.branch);
-    const downloads = this.collectSourceDownloads(
-      config,
-      (await fileService.loadIndex(branch)).files,
-      hasManagerAccess(project),
-      output,
-    );
+    const downloads = this.collectSourceDownloads(config, (await fileService.loadIndex(branch)).files, project, output);
 
     if (options.dryrun) {
       const paths = toSortedRelativePaths(downloads.map((download) => download.relativePath));
@@ -228,14 +224,23 @@ export default class DownloadSourcesCommand {
   private collectSourceDownloads(
     config: Config,
     projectFiles: SourceFilesModel.File[],
-    managerAccess: boolean,
+    project: ProjectsGroupsModel.Project | ProjectsGroupsModel.ProjectSettings,
     output: Output,
   ): SourceDownload[] {
     const downloads: SourceDownload[] = [];
+    const managerAccess = hasManagerAccess(project);
 
     for (const patterns of config.files) {
       const searchPattern = patterns.dest ?? patterns.source;
-      const ignore = patterns.ignore ?? [];
+      // biome-ignore format: one argument per line
+      const isIgnored = new IgnoreMatcher(
+        patterns.ignore,
+        {
+          languages: project.targetLanguages,
+          serverLanguageMapping: managerAccess ? project.languageMapping : undefined,
+          fileLanguageMapping: patterns.languages_mapping,
+        },
+      ).forProjectFiles(config.preserveHierarchy);
 
       const matched = projectFiles.filter((file) => {
         const relativePath = stripLeadingSlashes(file.path);
@@ -244,7 +249,7 @@ export default class DownloadSourcesCommand {
           return false;
         }
 
-        if (ignore.some((pattern) => matchesSourcePattern(relativePath, pattern, config.preserveHierarchy))) {
+        if (isIgnored(relativePath)) {
           return false;
         }
 

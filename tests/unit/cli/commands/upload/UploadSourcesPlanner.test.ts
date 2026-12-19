@@ -29,6 +29,8 @@ interface ObsoleteCase {
   directories?: { id: number; path: string }[];
   // Project paths of the local sources.
   expected?: string[];
+  // Project paths of the local sources `ignore` excludes.
+  ignored?: string[];
   group?: Record<string, unknown>;
   preserveHierarchy?: boolean;
   branchName?: string;
@@ -39,6 +41,7 @@ function planObsolete({
   files,
   directories = [],
   expected = [],
+  ignored = [],
   group,
   preserveHierarchy = true,
   branchName,
@@ -48,7 +51,12 @@ function planObsolete({
   const result = new UploadSourcesPlanner().plan({
     config,
     groups: [
-      { patterns: config.files[0] as Config['files'][number], fileOptions: {}, files: expected.map(sameAsLocal) },
+      {
+        patterns: config.files[0] as Config['files'][number],
+        fileOptions: {},
+        files: expected.map(sameAsLocal),
+        ignoredProjectPaths: ignored,
+      },
     ],
     isStringsBased: false,
     autoUpdate: true,
@@ -56,6 +64,7 @@ function planObsolete({
     projectFiles: new ProjectFileIndex(files as never, branchName),
     projectDirectories: directories as never,
     branchName,
+    languages: [{ id: 'uk', twoLettersCode: 'uk' }] as never,
   });
 
   return {
@@ -159,6 +168,48 @@ describe('UploadSourcesPlanner', () => {
       expect(result).toEqual({ files: [3], directories: ['/src/legacy'] });
     });
 
+    test('keeps files matching an ignore pattern with a language placeholder', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/src/app.json' },
+          { id: 2, path: '/src/uk/app.json' },
+        ],
+        expected: ['/src/app.json'],
+        group: { ignore: ['/src/%two_letters_code%/**'] },
+      });
+
+      expect(result.files).toEqual([]);
+    });
+
+    test.each(['/src/vendor', '/src/{app,vendor/lib}.json', '/src/vendor/lib*.json'])(
+      'keeps files ignored by %s when they are gone locally',
+      (pattern) => {
+        const result = planObsolete({
+          files: [
+            { id: 1, path: '/src/vendor/lib.json' },
+            { id: 2, path: '/src/stale.json' },
+          ],
+          directories: [{ id: 10, path: '/src/vendor' }],
+          group: { ignore: [pattern] },
+        });
+
+        expect(result).toEqual({ files: [2], directories: [] });
+      },
+    );
+
+    test('keeps the project copy of an ignored file in a dest-mapped group', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/app/skip.json' },
+          { id: 2, path: '/app/stale.json' },
+        ],
+        ignored: ['app/skip.json'],
+        group: { dest: '/app/%original_file_name%', ignore: ['/src/skip.json'] },
+      });
+
+      expect(result.files).toEqual([2]);
+    });
+
     test('orders directories deepest first', () => {
       const result = planObsolete({
         files: [
@@ -259,12 +310,13 @@ describe('UploadSourcesPlanner', () => {
       return new UploadSourcesPlanner()
         .plan({
           config,
-          groups: groups.map((files) => ({ patterns, fileOptions: {}, files })),
+          groups: groups.map((files) => ({ patterns, fileOptions: {}, files, ignoredProjectPaths: [] })),
           isStringsBased: options.isStringsBased ?? false,
           autoUpdate: options.autoUpdate ?? true,
           deleteObsolete: false,
           projectFiles: new ProjectFileIndex(projectFiles as never),
           projectDirectories: [],
+          languages: [],
         })
         .groups.map((group) =>
           group.files.map((file) => ({

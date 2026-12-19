@@ -13,6 +13,7 @@ import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationE
 import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
+import { hasManagerAccess } from '@/lib/project/access.ts';
 import { getCommonPath, stripLeadingSlashes } from '@/lib/utils/path.ts';
 
 export default class ConfigCommand {
@@ -62,8 +63,11 @@ export default class ConfigCommand {
 
     assertFilesConfigured(config);
 
-    await projectService.loadProject();
-    const localFilePaths = new SourceFileLoader(config).getFilePaths();
+    const project = await projectService.loadProject();
+    const localFilePaths = new SourceFileLoader(config).getFilePaths({
+      languages: project.targetLanguages,
+      serverLanguageMapping: hasManagerAccess(project) ? project.languageMapping : undefined,
+    });
 
     // With preserve_hierarchy off, the files' common parent directory is stripped so the listing
     // shows paths relative to it; with it on, the full hierarchy is kept.
@@ -198,7 +202,8 @@ export default class ConfigCommand {
     const loader = new SourceFileLoader(config);
 
     for (const file of config.files) {
-      if (loader.getFilePathsForPattern(file.source, file.ignore).length === 0) {
+      // Lint does not load the project, so ignore patterns with a language placeholder match nothing.
+      if (loader.getFilePathsForPattern(file.source, file.ignore, { languages: [] }).length === 0) {
         throw new Error(
           `No source files found for '${file.source}' pattern. Verify the path exists and matches files in your project`,
         );

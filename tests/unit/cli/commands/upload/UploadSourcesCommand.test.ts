@@ -1111,6 +1111,47 @@ describe('UploadSourcesCommand', () => {
     expect(output.success).toHaveBeenCalledWith("'src/legacy/' directory was deleted");
   });
 
+  test('keeps the project copy of an ignored file when the group has a dest', async () => {
+    for (const name of ['app', 'skip', 'vendor/lib']) {
+      await Bun.write(`${tempDir}/src/${name}.json`, '{}');
+    }
+
+    const fileService = {
+      loadIndex: mock(
+        async () =>
+          new ProjectFileIndex([
+            { id: 1, path: '/mapped/app.json' },
+            { id: 2, path: '/mapped/skip.json' },
+            { id: 3, path: '/mapped/lib.json' },
+            { id: 4, path: '/mapped/stale.json' },
+          ] as never),
+      ),
+      updateProjectFile: mock(async () => undefined),
+      deleteProjectFile: mock(async () => undefined),
+      createProjectFile: mock(async () => undefined),
+    };
+    const command = createUploadCommand(tempDir, createOutputMock(), {
+      projectService: baseProjectServiceMock(),
+      storageService: { addStorage: mock(async () => ({ id: 10 })) },
+      directoryService: {
+        loadProjectDirectories: mock(async () => [{ id: 1, path: '/mapped' }]),
+        createProjectDirectory: mock(async () => ({ id: 1, path: '/mapped' })),
+        deleteProjectDirectory: mock(async () => undefined),
+      },
+      fileService,
+      files: {
+        source: '/src/**/*.json',
+        dest: '/mapped/%original_file_name%',
+        ignore: ['/src/skip.json', '/src/vendor'],
+      },
+    });
+
+    await command.uploadSourcesAction(commandContext({ deleteObsolete: true, autoUpdate: false }));
+
+    expect(fileService.deleteProjectFile).toHaveBeenCalledTimes(1);
+    expect(fileService.deleteProjectFile).toHaveBeenCalledWith(4, '/mapped/stale.json');
+  });
+
   test('reports when there is nothing obsolete to delete', async () => {
     await Bun.write(`${tempDir}/src/app.json`, '{}');
 
