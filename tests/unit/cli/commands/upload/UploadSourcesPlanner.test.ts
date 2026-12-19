@@ -173,6 +173,22 @@ describe('UploadSourcesPlanner', () => {
       expect(result.files).toEqual([]);
     });
 
+    test.each(['/src/vendor', '/src/{app,vendor/lib}.json', '/src/vendor/lib*.json'])(
+      'keeps files ignored by %s when they are gone locally',
+      (pattern) => {
+        const result = planObsolete({
+          files: [
+            { id: 1, path: '/src/vendor/lib.json' },
+            { id: 2, path: '/src/stale.json' },
+          ],
+          directories: [{ id: 10, path: '/src/vendor' }],
+          group: { ignore: [pattern] },
+        });
+
+        expect(result).toEqual({ files: [2], directories: [] });
+      },
+    );
+
     test('orders directories deepest first', () => {
       const result = planObsolete({
         files: [

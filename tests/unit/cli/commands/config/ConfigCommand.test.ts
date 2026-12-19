@@ -166,7 +166,7 @@ describe('ConfigCommand sources', () => {
     languageService = new LanguageService(apiClient);
     tempDir = await mkdtemp(join(tmpdir(), 'crowdin-config-sources-'));
 
-    spyOn(projectService, 'loadProject').mockResolvedValue({} as never);
+    spyOn(projectService, 'loadProject').mockResolvedValue({ targetLanguages: [] } as never);
     spyOn(console, 'log').mockImplementation(() => {});
     spyOn(console, 'table').mockImplementation(() => {});
 
@@ -231,6 +231,28 @@ describe('ConfigCommand sources', () => {
 
     expect(log).not.toHaveBeenCalled();
     expect(list).toHaveBeenCalledWith(['bar/b.json', 'foo/a.json'], expect.anything(), expect.anything());
+  });
+
+  test('expands language placeholders in ignore patterns with the project languages', async () => {
+    spyOn(projectService, 'loadProject').mockResolvedValue({
+      targetLanguages: [{ id: 'uk', twoLettersCode: 'uk' }],
+    } as never);
+    await Bun.write(join(tempDir, 'src/uk/c.json'), '{}');
+
+    const { list } = await runSources(
+      buildConfig({
+        preserveHierarchy: true,
+        files: [
+          {
+            source: '/**/*.json',
+            translation: '/l/%two_letters_code%/%original_file_name%',
+            ignore: ['/src/%two_letters_code%/**'],
+          },
+        ],
+      }),
+    );
+
+    expect(list).toHaveBeenCalledWith(['src/bar/b.json', 'src/foo/a.json'], expect.anything(), expect.anything());
   });
 });
 

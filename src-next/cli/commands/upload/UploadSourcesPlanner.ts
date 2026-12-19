@@ -1,10 +1,10 @@
 import path from 'node:path';
 import type { LanguagesModel, ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
 import type { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
+import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesExportPattern, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
 import type { Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
-import { expandIgnorePatterns } from '@/lib/export/languagePlaceholders.ts';
 import { prepareDest } from '@/lib/upload/fileOptions.ts';
 import { stripBranchPrefix, stripLeadingSlashes, toProjectPath } from '@/lib/utils/path.ts';
 
@@ -64,6 +64,8 @@ interface PlanContext extends UploadSourcesPlanInput {
   // Project paths of every local source.
   expectedProjectFilePaths: Set<string>;
 }
+
+type ManagedGroup = Config['files'][number] & { isIgnored: (projectPath: string) => boolean };
 
 // Decides what an upload sources run will do, without calling the API.
 export class UploadSourcesPlanner {
@@ -144,7 +146,15 @@ export class UploadSourcesPlanner {
 
     const groups = config.files.map((group) => ({
       ...group,
-      ignore: expandIgnorePatterns(group.ignore ?? [], languages, serverLanguageMapping, group.languages_mapping),
+      // biome-ignore format: one argument per line
+      isIgnored: new IgnoreMatcher(
+        group.ignore,
+        {
+          languages,
+          serverLanguageMapping,
+          fileLanguageMapping: group.languages_mapping,
+        },
+      ).forProjectFiles(config.preserveHierarchy),
     }));
 
     return projectFiles.files.filter(
@@ -188,10 +198,10 @@ export class UploadSourcesPlanner {
   private isManagedByConfig(
     projectPath: string,
     fileExportPattern: string | undefined,
-    groups: Config['files'],
+    groups: ManagedGroup[],
     preserveHierarchy: boolean,
   ): boolean {
-    return groups.some(({ source, dest, translation, ignore }) => {
+    return groups.some(({ source, dest, translation, isIgnored }) => {
       const pathPattern = dest === undefined ? source : prepareDest(dest, stripLeadingSlashes(source));
 
       if (!matchesSourcePattern(projectPath, pathPattern, preserveHierarchy)) {
@@ -203,9 +213,7 @@ export class UploadSourcesPlanner {
         return false;
       }
 
-      return !(ignore ?? []).some((ignorePattern) =>
-        matchesSourcePattern(projectPath, ignorePattern, preserveHierarchy),
-      );
+      return !isIgnored(projectPath);
     });
   }
 

@@ -1,9 +1,9 @@
 import type { LanguagesModel, ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
+import IgnoreMatcher from '../config/IgnoreMatcher.ts';
 import { matchesSourcePattern } from '../config/projectFileMatch.ts';
 import SourceFileLoader from '../config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '../config/translationPathResolver.ts';
 import type { Config } from '../config.ts';
-import { expandIgnorePatterns } from '../export/languagePlaceholders.ts';
 import { stripLeadingSlashes, toPosixPath } from '../utils/path.ts';
 
 export interface TranslationMapping {
@@ -46,23 +46,15 @@ export function buildTranslationMapping(
   const fileGroups = options?.files ?? config.files;
 
   for (const patterns of fileGroups) {
-    const localSourcePaths = sourceFileLoader.getFilePathsForPattern(patterns.source, patterns.ignore, {
-      languages,
-      serverLanguageMapping,
-      fileLanguageMapping: patterns.languages_mapping,
-    });
+    const languageContext = { languages, serverLanguageMapping, fileLanguageMapping: patterns.languages_mapping };
+    const localSourcePaths = sourceFileLoader.getFilePathsForPattern(patterns.source, patterns.ignore, languageContext);
     const sources = [...localSourcePaths];
 
     if (options?.useServerSources) {
       const localSet = new Set(localSourcePaths.map((p) => toPosixPath(p)));
       // Server files sit at their `dest` path, so match by that when set.
       const searchPattern = patterns.dest ?? patterns.source;
-      const ignore = expandIgnorePatterns(
-        patterns.ignore ?? [],
-        languages,
-        serverLanguageMapping,
-        patterns.languages_mapping,
-      );
+      const isIgnored = new IgnoreMatcher(patterns.ignore, languageContext).forProjectFiles(config.preserveHierarchy);
 
       for (const serverPath of serverSourcePaths) {
         if (localSet.has(serverPath) || !matchesSourcePattern(serverPath, searchPattern, config.preserveHierarchy)) {
@@ -70,7 +62,7 @@ export function buildTranslationMapping(
         }
 
         // Local sources already drop ignored files via SourceFileLoader; apply the same to server-only ones.
-        if (ignore.some((pattern) => matchesSourcePattern(serverPath, pattern, config.preserveHierarchy))) {
+        if (isIgnored(serverPath)) {
           continue;
         }
 

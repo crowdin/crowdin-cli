@@ -14,10 +14,10 @@ import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { Output } from '@/cli/output.ts';
 import type { FileService } from '@/cli/services/file/FileService.ts';
 import { downloadToFile, withDownloadedArchive } from '@/cli/utils/downloadToFile.ts';
+import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesManagerSourceFile, matchesSourcePattern, replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
-import { expandIgnorePatterns } from '@/lib/export/languagePlaceholders.ts';
 import { originalPath } from '@/lib/export/patterns.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { FILE_MANAGEMENT_UNAVAILABLE, isStringsBasedProject } from '@/lib/project/type.ts';
@@ -232,12 +232,15 @@ export default class DownloadSourcesCommand {
 
     for (const patterns of config.files) {
       const searchPattern = patterns.dest ?? patterns.source;
-      const ignore = expandIgnorePatterns(
-        patterns.ignore ?? [],
-        project.targetLanguages,
-        managerAccess ? project.languageMapping : undefined,
-        patterns.languages_mapping,
-      );
+      // biome-ignore format: one argument per line
+      const isIgnored = new IgnoreMatcher(
+        patterns.ignore,
+        {
+          languages: project.targetLanguages,
+          serverLanguageMapping: managerAccess ? project.languageMapping : undefined,
+          fileLanguageMapping: patterns.languages_mapping,
+        },
+      ).forProjectFiles(config.preserveHierarchy);
 
       const matched = projectFiles.filter((file) => {
         const relativePath = stripLeadingSlashes(file.path);
@@ -246,7 +249,7 @@ export default class DownloadSourcesCommand {
           return false;
         }
 
-        if (ignore.some((pattern) => matchesSourcePattern(relativePath, pattern, config.preserveHierarchy))) {
+        if (isIgnored(relativePath)) {
           return false;
         }
 
