@@ -29,6 +29,8 @@ interface ObsoleteCase {
   directories?: { id: number; path: string }[];
   // Project paths of the local sources.
   expected?: string[];
+  // Project paths of the local sources `ignore` excludes.
+  ignored?: string[];
   group?: Record<string, unknown>;
   preserveHierarchy?: boolean;
   branchName?: string;
@@ -39,6 +41,7 @@ function planObsolete({
   files,
   directories = [],
   expected = [],
+  ignored = [],
   group,
   preserveHierarchy = true,
   branchName,
@@ -48,7 +51,12 @@ function planObsolete({
   const result = new UploadSourcesPlanner().plan({
     config,
     groups: [
-      { patterns: config.files[0] as Config['files'][number], fileOptions: {}, files: expected.map(sameAsLocal) },
+      {
+        patterns: config.files[0] as Config['files'][number],
+        fileOptions: {},
+        files: expected.map(sameAsLocal),
+        ignoredProjectPaths: ignored,
+      },
     ],
     isStringsBased: false,
     autoUpdate: true,
@@ -189,6 +197,19 @@ describe('UploadSourcesPlanner', () => {
       },
     );
 
+    test('keeps the project copy of an ignored file in a dest-mapped group', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/app/skip.json' },
+          { id: 2, path: '/app/stale.json' },
+        ],
+        ignored: ['app/skip.json'],
+        group: { dest: '/app/%original_file_name%', ignore: ['/src/skip.json'] },
+      });
+
+      expect(result.files).toEqual([2]);
+    });
+
     test('orders directories deepest first', () => {
       const result = planObsolete({
         files: [
@@ -289,7 +310,7 @@ describe('UploadSourcesPlanner', () => {
       return new UploadSourcesPlanner()
         .plan({
           config,
-          groups: groups.map((files) => ({ patterns, fileOptions: {}, files })),
+          groups: groups.map((files) => ({ patterns, fileOptions: {}, files, ignoredProjectPaths: [] })),
           isStringsBased: options.isStringsBased ?? false,
           autoUpdate: options.autoUpdate ?? true,
           deleteObsolete: false,

@@ -161,4 +161,24 @@ describe('delete obsolete', () => {
     expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
     expect(await ignoredGroupPaths()).toEqual(['ignored/app.json', 'ignored/uk/app.json', 'ignored/vendor/lib.json']);
   });
+
+  test('keeps the project copy of an ignored file uploaded through a dest', async () => {
+    const uploadArgs = ['upload', 'sources', '--base-path', 'sources_ignore'];
+    const mappedPaths = async () =>
+      (await projectFilePaths(ctx)).filter((filePath) => filePath.startsWith('mapped-project/'));
+
+    await switchConfig(ctx, 'crowdin-ignore-dest', { ignore: [] });
+    expect(await ctx.runner.run(uploadArgs)).toMatchObject({ exitCode: 0 });
+    expect(await mappedPaths()).toEqual([
+      'mapped-project/app.json',
+      'mapped-project/skip.json',
+      'mapped-project/stale.json',
+    ]);
+
+    await switchConfig(ctx, 'crowdin-ignore-dest', { ignore: ['/mapped/skip.json'] });
+    await clearDir(ctx.workspace, 'sources_ignore/mapped/stale.json');
+
+    expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
+    expect(await mappedPaths()).toEqual(['mapped-project/app.json', 'mapped-project/skip.json']);
+  });
 });

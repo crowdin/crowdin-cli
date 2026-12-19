@@ -22,6 +22,9 @@ interface SourceGroupFiles {
   patterns: Config['files'][number];
   fileOptions: SourceFileOptions;
   files: SourcePaths[];
+  // Project paths of the local files `ignore` excludes. `ignore` describes local paths, so with `dest`
+  // it cannot be matched against the project path.
+  ignoredProjectPaths: string[];
 }
 
 export type SkipReason = 'already uploading' | 'empty' | 'auto-update disabled';
@@ -128,6 +131,7 @@ export class UploadSourcesPlanner {
 
   private findObsoleteFiles({
     config,
+    groups,
     projectFiles,
     expectedProjectFilePaths,
     languages,
@@ -144,18 +148,23 @@ export class UploadSourcesPlanner {
       }
     }
 
-    const groups = config.files.map((group) => ({
-      ...group,
+    const managedGroups = groups.map(({ patterns, ignoredProjectPaths }) => {
+      const ignoredPaths = new Set(ignoredProjectPaths.map(toProjectPath));
       // biome-ignore format: one argument per line
-      isIgnored: new IgnoreMatcher(
-        group.ignore,
+      const matchesIgnore = new IgnoreMatcher(
+        patterns.ignore,
         {
           languages,
           serverLanguageMapping,
-          fileLanguageMapping: group.languages_mapping,
+          fileLanguageMapping: patterns.languages_mapping,
         },
-      ).forProjectFiles(config.preserveHierarchy),
-    }));
+      ).forProjectFiles(config.preserveHierarchy);
+
+      return {
+        ...patterns,
+        isIgnored: (projectPath: string) => ignoredPaths.has(toProjectPath(projectPath)) || matchesIgnore(projectPath),
+      };
+    });
 
     return projectFiles.files.filter(
       (projectFile) =>
@@ -163,7 +172,7 @@ export class UploadSourcesPlanner {
         this.isManagedByConfig(
           projectFile.path,
           getExportPattern(projectFile.exportOptions),
-          groups,
+          managedGroups,
           config.preserveHierarchy,
         ),
     );

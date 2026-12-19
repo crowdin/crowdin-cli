@@ -35,6 +35,14 @@ export default class SourceFileLoader {
     ignore: string[] | undefined,
     languageContext: IgnoreLanguageContext,
   ): string[] {
+    return this.scanPattern(pattern, ignore, languageContext).filePaths;
+  }
+
+  scanPattern(
+    pattern: string,
+    ignore: string[] | undefined,
+    languageContext: IgnoreLanguageContext,
+  ): { filePaths: string[]; ignoredFilePaths: string[] } {
     let sourcePattern = pattern;
 
     if (sourcePattern.startsWith('/')) {
@@ -53,6 +61,13 @@ export default class SourceFileLoader {
 
     const isIgnored = new IgnoreMatcher(ignore, languageContext).forLocalFiles(files);
 
-    return files.filter((filePath) => !isIgnored(filePath)).sort();
+    const filePaths: string[] = [];
+    const ignoredFilePaths: string[] = [];
+
+    for (const filePath of files.sort()) {
+      (isIgnored(filePath) ? ignoredFilePaths : filePaths).push(filePath);
+    }
+
+    return { filePaths, ignoredFilePaths };
   }
 }
