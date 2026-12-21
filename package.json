@@ -34,31 +34,31 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@bomb.sh/tab": "^0.0.23",
+    "@bomb.sh/tab": "^0.0.24",
     "@clack/prompts": "^1.9.0",
     "@crowdin/crowdin-api-client": "^1.60.0",
     "@toon-format/toon": "^4.4.0",
     "adm-zip": "^0.6.1",
     "commander": "^15.1.0",
-    "console-table-printer": "^2.16.1",
-    "jose": "^6.2.19",
-    "js-yaml": "^4.3.2",
+    "console-table-printer": "^2.16.4",
+    "jose": "^6.3.1",
+    "js-yaml": "^4.3.3",
     "zod": "^4.6.7"
   },
   "lint-staged": {
     "*.ts": "biome check --write --no-errors-on-unmatched"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.11",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/git": "^11.0.1",
     "@types/bun": "1.4.5",
     "@types/js-yaml": "^4.0.9",
     "husky": "^9.1.7",
-    "knip": "^6.50.0",
-    "lint-staged": "^17.6.3",
+    "knip": "^6.57.0",
+    "lint-staged": "^17.7.1",
     "semantic-release": "^25.0.9",
     "semantic-release-replace-plugin": "^1.2.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

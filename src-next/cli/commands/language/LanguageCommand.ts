@@ -11,13 +11,7 @@ import { hasManagerAccess } from '@/lib/project/access.ts';
 import { all, code } from './options.ts';
 
 type LanguageCodeFormat =
-  | 'id'
-  | 'two_letters_code'
-  | 'three_letters_code'
-  | 'locale'
-  | 'android_code'
-  | 'osx_code'
-  | 'osx_locale';
+  'id' | 'two_letters_code' | 'three_letters_code' | 'locale' | 'android_code' | 'osx_code' | 'osx_locale';
 
 interface LanguageCommandOptions extends GlobalOptions {
   code?: LanguageCodeFormat;
