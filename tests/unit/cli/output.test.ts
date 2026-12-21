@@ -335,3 +335,156 @@ describe('spinner colors', () => {
     expect(row).not.toMatch(SGR);
   });
 });
+
+describe('status line', () => {
+  const statusOptions = (progress: boolean): GlobalOptions => ({
+    colors: false,
+    config: '',
+    progress,
+    verbose: false,
+    output: 'text',
+    debug: false,
+  });
+
+  function capture(isTTY: boolean, run: () => void, columns = 80): string {
+    const written: string[] = [];
+    const wasTTY = process.stdout.isTTY;
+    const wasColumns = process.stdout.columns;
+    const write = spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    const log = spyOn(console, 'log').mockImplementation((line) => {
+      written.push(`${line}\n`);
+    });
+
+    process.stdout.isTTY = isTTY;
+    process.stdout.columns = columns;
+
+    try {
+      run();
+    } finally {
+      process.stdout.isTTY = wasTTY;
+      process.stdout.columns = wasColumns;
+      write.mockRestore();
+      log.mockRestore();
+    }
+
+    return written.join('');
+  }
+
+  test('erases itself before a line is printed and redraws below it', () => {
+    const written = capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      output.success("File 'a.json'");
+      output.status(undefined);
+    });
+
+    expect(written).toBe("\r\u001b[2K◒  1/2 done\r\u001b[2K◆  File 'a.json'\n\r\u001b[2K◐  1/2 done\r\u001b[2K");
+  });
+
+  // Wrapping onto a second row would leave that row behind on every frame.
+  test('fits wide characters into the terminal width', () => {
+    const written = capture(
+      true,
+      () => {
+        const output = createOutput(statusOptions(true));
+
+        output.status("waiting on '日本語のファイル.json'");
+        output.status(undefined);
+      },
+      20,
+    );
+
+    const line = written.split('\r\u001b[2K')[1] as string;
+
+    expect(line).toBe("◒  waiting on '日本");
+    expect(Bun.stringWidth(line)).toBeLessThan(20);
+  });
+
+  test('stops listening for Ctrl+C once the line is down', () => {
+    const listeners = process.listenerCount('SIGINT');
+
+    capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      expect(process.listenerCount('SIGINT')).toBe(listeners + 1);
+      output.status(undefined);
+    });
+
+    expect(process.listenerCount('SIGINT')).toBe(listeners);
+  });
+
+  // Emitting SIGINT would reach the test runner's own listeners too, so call ours directly.
+  test('takes the line down on Ctrl+C and lets the signal end the process', () => {
+    const kill = spyOn(process, 'kill').mockImplementation(() => true);
+
+    try {
+      const written = capture(true, () => {
+        createOutput(statusOptions(true)).status('1/2 done');
+        (process.listeners('SIGINT').at(-1) as () => void)();
+      });
+
+      expect(written.endsWith('1/2 done\r\u001b[2K')).toBe(true);
+      expect(kill).toHaveBeenCalledWith(process.pid, 'SIGINT');
+    } finally {
+      kill.mockRestore();
+    }
+  });
+
+  test('redraws with the latest message', () => {
+    const written = capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      output.status('2/2 done');
+      output.info('Summary');
+      output.status(undefined);
+    });
+
+    expect(written).toEndWith('Summary\n\r\u001b[2K◐  2/2 done\r\u001b[2K');
+  });
+
+  test.each(['intro', 'outro', 'cancel'] as const)('prints the %s above the line', (method) => {
+    const written = capture(true, () => {
+      const output = createOutput(statusOptions(true));
+
+      output.status('1/2 done');
+      output[method]('Uploading sources');
+      output.status(undefined);
+    });
+
+    const message = written.indexOf('Uploading sources');
+
+    expect(written.indexOf('◒  1/2 done\r\u001b[2K')).toBeLessThan(message);
+    expect(written.indexOf('◐  1/2 done')).toBeGreaterThan(message);
+  });
+
+  test.each([
+    ['off a terminal', false, true],
+    ['with --no-progress', true, false],
+  ])('draws nothing %s', (_name, isTTY, progress) => {
+    const written = capture(isTTY, () => {
+      const output = createOutput(statusOptions(progress));
+
+      output.status('1/2 done');
+      output.status(undefined);
+    });
+
+    expect(written).toBe('');
+  });
+
+  test.each(['plain', 'json'])('draws nothing in %s output', (format) => {
+    const written = capture(true, () => {
+      const output = createOutput({ ...statusOptions(true), output: format });
+
+      output.status('1/2 done');
+      output.status(undefined);
+    });
+
+    expect(written).toBe('');
+  });
+});

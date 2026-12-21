@@ -12,6 +12,7 @@ export const colors = {
   blue: (str: string) => (enabled ? styleText('blue', str) : str),
   yellow: (str: string) => (enabled ? styleText('yellow', str) : str),
   red: (str: string) => (enabled ? styleText('red', str) : str),
+  magenta: (str: string) => (enabled ? styleText('magenta', str) : str),
   dim: (str: string) => (enabled ? styleText('dim', str) : str),
   bold: (str: string) => (enabled ? styleText('bold', str) : str),
 };

@@ -17,6 +17,7 @@ import type {
 import CliError from '@/cli/errors/CliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
 import { isStructuredFormat } from '@/cli/output/format.ts';
+import { UploadStatus } from '@/cli/output/UploadStatus.ts';
 import { colors, type View } from '@/cli/output.ts';
 import type { ScreenshotView } from '@/cli/services/ScreenshotService.ts';
 import type { CommandDef } from '@/cli/types.ts';
@@ -199,27 +200,32 @@ export default class ScreenshotCommand {
     const target = await this.resolveUploadTarget(command, options);
     const existingByName = Map.groupBy(await screenshotService.list(), (screenshot) => screenshot.name);
     const uploaded: ScreenshotView[] = [];
-    const tasks = imagePaths.map((imagePath) => async () => {
-      try {
-        const existing = (existingByName.get(path.basename(imagePath)) ?? []).sort((left, right) => left.id - right.id);
-        const screenshot = await this.upsertScreenshot(imagePath, existing, target, command);
+    const uploadStatus = new UploadStatus(output, imagePaths.length);
+    const tasks = imagePaths.map((imagePath) =>
+      uploadStatus.track(imagePath, async () => {
+        try {
+          const existing = (existingByName.get(path.basename(imagePath)) ?? []).sort(
+            (left, right) => left.id - right.id,
+          );
+          const screenshot = await this.upsertScreenshot(imagePath, existing, target, command);
 
-        if (!screenshot) {
-          return;
+          if (!screenshot) {
+            return;
+          }
+
+          uploaded.push(screenshot);
+
+          // json/toon get one sorted list at the end; text and plain stream a line per screenshot
+          if (!isStructuredFormat(options.output)) {
+            output.item(screenshot, screenshotView);
+          }
+        } catch (error) {
+          throw new CliError(`Screenshot '${imagePath}': ${CliError.getErrorMessage(error)}`);
         }
-
-        uploaded.push(screenshot);
-
-        // json/toon get one sorted list at the end; text and plain stream a line per screenshot
-        if (!isStructuredFormat(options.output)) {
-          output.item(screenshot, screenshotView);
-        }
-      } catch (error) {
-        throw new CliError(`Screenshot '${imagePath}': ${CliError.getErrorMessage(error)}`);
-      }
-    });
+      }),
+    );
     // auto-tag holds a project-wide lock for the duration of the request, so parallel uploads would 409
-    const results = await runConcurrently(tasks, options.autoTag ? 1 : undefined);
+    const results = await runConcurrently(tasks, options.autoTag ? 1 : undefined).finally(() => uploadStatus.stop());
     const hasErrors = reportFailures(results, output);
 
     if (isStructuredFormat(options.output)) {

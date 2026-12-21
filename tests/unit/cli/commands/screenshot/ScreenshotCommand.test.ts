@@ -446,6 +446,46 @@ describe('ScreenshotCommand', () => {
       expect(screenshotService.upload).toHaveBeenCalledWith(expect.objectContaining({ name: 'new.png' }));
     });
 
+    test('streams a line per screenshot in text output', async () => {
+      await writeImages(['a.png']);
+      output = createOutput({ ...globalOptions, output: 'text' });
+
+      await createScreenshotCommand().uploadAction(
+        createCommandContext({ ...globalOptions, output: 'text' }, [folderPath]),
+      );
+
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('#100 0 a.png'));
+    });
+
+    test('updates the oldest screenshot when the project has several with the same name', async () => {
+      await writeImages(['welcome.png']);
+      const warningSpy = spyOn(output, 'warning').mockImplementation(() => {});
+      screenshotService.list.mockResolvedValue([
+        createScreenshot(77, 'welcome.png'),
+        createScreenshot(55, 'welcome.png'),
+      ]);
+      screenshotService.get.mockResolvedValue(createScreenshot(55, 'welcome.png'));
+
+      await createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath]));
+
+      expect(screenshotService.update).toHaveBeenCalledWith(55, expect.objectContaining({ name: 'welcome.png' }));
+      expect(warningSpy).toHaveBeenCalledWith("Found 2 screenshots named 'welcome.png', updating '#55'");
+    });
+
+    test('leaves out a screenshot whose creation hit an auto-tag in progress', async () => {
+      await writeImages(['a.png']);
+      const warningSpy = spyOn(output, 'warning').mockImplementation(() => {});
+      screenshotService.upload.mockRejectedValue(new Error('Auto tag is currently in progress'));
+      screenshotService.isAutoTagInProgressError.mockReturnValue(true);
+
+      await createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath]));
+
+      expect(warningSpy).toHaveBeenCalledWith(
+        'Tags were not applied for a.png because auto tag is currently in progress',
+      );
+      expect(console.log).toHaveBeenCalledWith(JSON.stringify([], null, 2));
+    });
+
     test('rejects a directory without images', async () => {
       await writeImages(['notes.txt']);
 
