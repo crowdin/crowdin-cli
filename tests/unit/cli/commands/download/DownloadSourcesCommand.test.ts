@@ -426,6 +426,37 @@ describe('DownloadSourcesCommand', () => {
       expect(getDownloadUrlSpy).toHaveBeenCalledWith(1);
     });
 
+    test('skips ignored source files of a dest group that are not on disk', async () => {
+      const downloadCommand = createDownloadCommand({
+        basePath: tempDir,
+        files: [
+          {
+            source: '/resources/en/*.json',
+            translation: '/%locale%/%original_file_name%',
+            dest: '/uploaded/%original_file_name%',
+            ignore: ['/resources/en/secret.json'],
+          },
+        ],
+      });
+
+      spyOn(apiClient.projectsGroupsApi, 'getProject').mockResolvedValue({ data: { id: 123 } } as never);
+      spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+        data: [
+          { data: { id: 1, path: '/uploaded/messages.json' } },
+          { data: { id: 2, path: '/uploaded/secret.json' } },
+        ],
+      } as never);
+      const getDownloadUrlSpy = spyOn(fileService, 'getSourceFileDownloadUrl').mockResolvedValue(
+        'https://example.test/messages.json',
+      );
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response('source content'));
+
+      await downloadCommand.sourcesAction(commandContext);
+
+      expect(getDownloadUrlSpy).toHaveBeenCalledTimes(1);
+      expect(getDownloadUrlSpy).toHaveBeenCalledWith(1);
+    });
+
     test('applies dest directly when source has ** and dest has no wildcard', async () => {
       const downloadCommand = new DownloadCommand(
         async () => ({

@@ -54,7 +54,10 @@ export function buildTranslationMapping(
       const localSet = new Set(localSourcePaths.map((p) => toPosixPath(p)));
       // Server files sit at their `dest` path, so match by that when set.
       const searchPattern = patterns.dest ?? patterns.source;
-      const isIgnored = new IgnoreMatcher(patterns.ignore, languageContext).forProjectFiles(config.preserveHierarchy);
+      const isIgnored = new IgnoreMatcher(patterns.ignore, languageContext).forProjectFiles(
+        patterns,
+        config.preserveHierarchy,
+      );
 
       for (const serverPath of serverSourcePaths) {
         if (localSet.has(serverPath) || !matchesSourcePattern(serverPath, searchPattern, config.preserveHierarchy)) {

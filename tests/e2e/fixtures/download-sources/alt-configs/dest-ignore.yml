@@ -1,0 +1,11 @@
+project_id: "{{projectId}}"
+api_token: "{{token}}"
+base_path: "."
+base_url: "{{baseUrl}}"
+preserve_hierarchy: true
+files:
+  - source: "/folder_1/**/*.xml"
+    dest: "/root/%original_path%/%file_name%.xml"
+    translation: "/%locale%/folder_1/**/%file_name%.xml"
+    ignore:
+      - "/folder_1/f1/f2"

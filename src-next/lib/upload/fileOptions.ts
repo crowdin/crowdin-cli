@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { SourceFilesModel, type SourceStringsModel } from '@crowdin/crowdin-api-client';
+import { replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
 import type { Config } from '@/lib/config.ts';
 import { fileExtension, fileName, originalFileName, originalPath } from '@/lib/export/patterns.ts';
 import { sameItems } from '@/lib/utils/array.ts';
@@ -167,6 +168,20 @@ export function replaceFileDependentPlaceholders(pattern: string, localFilePath:
  */
 export function prepareDest(dest: string, localFilePath: string): string {
   return toPosixPath(replaceFileDependentPlaceholders(dest, localFilePath));
+}
+
+/**
+ * Rebuilds the local path of a project file from the `source` pattern, where `dest` keeps enough
+ * of it. Undefined when `dest` drops the folders a `**` in `source` matched.
+ */
+export function localPathFromDest(source: string, dest: string, projectPath: string): string | undefined {
+  if (source.includes('**') && !dest.includes('**') && !dest.includes(originalPath)) {
+    return undefined;
+  }
+
+  const relativePath = stripLeadingSlashes(projectPath);
+
+  return prepareDest(replaceUnaryAsterisk(source, relativePath), relativePath);
 }
 
 /**

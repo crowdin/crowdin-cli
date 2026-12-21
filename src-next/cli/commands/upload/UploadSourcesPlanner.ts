@@ -158,7 +158,7 @@ export class UploadSourcesPlanner {
           serverLanguageMapping,
           fileLanguageMapping: patterns.languages_mapping,
         },
-      ).forProjectFiles(config.preserveHierarchy);
+      ).forProjectFiles(patterns, config.preserveHierarchy);
 
       return {
         ...patterns,
