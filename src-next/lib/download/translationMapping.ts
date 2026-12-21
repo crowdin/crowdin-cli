@@ -4,6 +4,7 @@ import { matchesSourcePattern } from '../config/projectFileMatch.ts';
 import SourceFileLoader from '../config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '../config/translationPathResolver.ts';
 import type { Config } from '../config.ts';
+import { localPathFromDest, prepareDest } from '../upload/fileOptions.ts';
 import { stripLeadingSlashes, toPosixPath } from '../utils/path.ts';
 
 export interface TranslationMapping {
@@ -48,7 +49,10 @@ export function buildTranslationMapping(
   for (const patterns of fileGroups) {
     const languageContext = { languages, serverLanguageMapping, fileLanguageMapping: patterns.languages_mapping };
     const localSourcePaths = sourceFileLoader.getFilePathsForPattern(patterns.source, patterns.ignore, languageContext);
-    const sources = [...localSourcePaths];
+    const sources = localSourcePaths.map((sourcePath) => ({
+      sourcePath,
+      projectPath: patterns.dest ? prepareDest(patterns.dest, sourcePath) : sourcePath,
+    }));
 
     if (options?.useServerSources) {
       const localSet = new Set(localSourcePaths.map((p) => toPosixPath(p)));
@@ -60,22 +64,27 @@ export function buildTranslationMapping(
       );
 
       for (const serverPath of serverSourcePaths) {
-        if (localSet.has(serverPath) || !matchesSourcePattern(serverPath, searchPattern, config.preserveHierarchy)) {
+        if (!matchesSourcePattern(serverPath, searchPattern, config.preserveHierarchy)) {
           continue;
         }
+
+        // Paths below are resolved from the local source path, which `dest` moved away from.
+        const sourcePath = patterns.dest
+          ? (localPathFromDest(patterns.source, patterns.dest, serverPath) ?? serverPath)
+          : serverPath;
 
         // Local sources already drop ignored files via SourceFileLoader; apply the same to server-only ones.
-        if (isIgnored(serverPath)) {
+        if (localSet.has(sourcePath) || isIgnored(serverPath)) {
           continue;
         }
 
-        sources.push(serverPath);
+        sources.push({ sourcePath, projectPath: serverPath });
       }
     }
 
-    for (const sourcePath of sources) {
+    for (const { sourcePath, projectPath } of sources) {
       const excludedLanguages = options?.excludedTargetLanguagesByPath?.get(
-        stripLeadingSlashes(toPosixPath(sourcePath)),
+        stripLeadingSlashes(toPosixPath(projectPath)),
       );
 
       for (const language of languages) {
