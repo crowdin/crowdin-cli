@@ -197,6 +197,21 @@ describe('UploadSourcesPlanner', () => {
       },
     );
 
+    test('matches a dest-mapped group whose %original_path% carries a ** from source', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/app/src/app.json' },
+          { id: 2, path: '/app/src/stale.json' },
+          { id: 3, path: '/app/src/a/stale.json' },
+          { id: 4, path: '/app/other/stale.json' },
+        ],
+        expected: ['/app/src/app.json'],
+        group: { source: '/src/**/*.json', dest: '/app/%original_path%/%original_file_name%' },
+      });
+
+      expect(result.files).toEqual([2, 3]);
+    });
+
     test('keeps the project copy of an ignored file in a dest-mapped group', () => {
       const result = planObsolete({
         files: [

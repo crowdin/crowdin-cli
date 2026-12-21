@@ -1,0 +1,9 @@
+project_id: "{{projectId}}"
+api_token: "{{token}}"
+base_path: "."
+base_url: "{{baseUrl}}"
+preserve_hierarchy: true
+files:
+  - source: "/nested/**/*.json"
+    dest: "/nested-project/%original_path%/%original_file_name%"
+    translation: "/translations/%two_letters_code%/%original_file_name%"
