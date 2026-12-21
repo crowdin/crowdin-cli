@@ -1,0 +1,11 @@
+# `{{ignore}}` is the test's pattern list, rendered as a YAML flow sequence.
+project_id: "{{projectId}}"
+api_token: "{{token}}"
+base_path: "."
+base_url: "{{baseUrl}}"
+preserve_hierarchy: true
+files:
+  - source: "/mapped/*.json"
+    dest: "/mapped-project/%original_file_name%"
+    translation: "/translations/%two_letters_code%/%original_file_name%"
+    ignore: {{ignore}}

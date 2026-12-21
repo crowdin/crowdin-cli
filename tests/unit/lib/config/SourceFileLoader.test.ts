@@ -27,6 +27,8 @@ function buildConfig(
   });
 }
 
+const noLanguages = { languages: [] };
+
 describe('SourceFileLoader', () => {
   let tempDir: string;
 
@@ -47,7 +49,7 @@ describe('SourceFileLoader', () => {
 
       const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
-      expect(loader.getFilePathsForPattern('/**/*.json', ['**/skip.json'])).toEqual(['a/app.json']);
+      expect(loader.getFilePathsForPattern('/**/*.json', ['**/skip.json'], noLanguages)).toEqual(['a/app.json']);
     });
 
     test('expands each file placeholder per source file', async () => {
@@ -57,7 +59,9 @@ describe('SourceFileLoader', () => {
       const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
       // The pattern rebuilds each file's own path, so every scanned file ignores itself.
-      expect(loader.getFilePathsForPattern('/**/*.xml', ['%original_path%/%file_name%.%file_extension%'])).toEqual([]);
+      expect(
+        loader.getFilePathsForPattern('/**/*.xml', ['%original_path%/%file_name%.%file_extension%'], noLanguages),
+      ).toEqual([]);
     });
 
     test('resolves %original_path% to empty for top-level files', async () => {
@@ -67,7 +71,9 @@ describe('SourceFileLoader', () => {
       const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
       // Expands to '/skip-app.json'; the leading separator must not stop it matching a root file.
-      expect(loader.getFilePathsForPattern('/*.json', ['%original_path%/skip-%file_name%.json'])).toEqual(['app.json']);
+      expect(loader.getFilePathsForPattern('/*.json', ['%original_path%/skip-%file_name%.json'], noLanguages)).toEqual([
+        'app.json',
+      ]);
     });
   });
 
@@ -79,7 +85,9 @@ describe('SourceFileLoader', () => {
 
     test.each(['^', '!'])('excludes the set from the source pattern with %s', (negation) => {
       const loader = new SourceFileLoader(buildConfig(tempDir, {}));
-      expect(loader.getFilePathsForPattern(`/src/[${negation}a]/test.json`)).toEqual(['src/b/test.json']);
+      expect(loader.getFilePathsForPattern(`/src/[${negation}a]/test.json`, undefined, noLanguages)).toEqual([
+        'src/b/test.json',
+      ]);
     });
 
     test.each(['^', '!'])('excludes the set from an ignore pattern with %s', (negation) => {
@@ -87,7 +95,7 @@ describe('SourceFileLoader', () => {
 
       // biome-ignore format: one argument per line
       expect(
-        loader.getFilePathsForPattern('/src/*/test.json', [`/src/[${negation}a]/test.json`])
+        loader.getFilePathsForPattern('/src/*/test.json', [`/src/[${negation}a]/test.json`], noLanguages)
       ).toEqual([
         'src/a/test.json',
       ]);
@@ -101,7 +109,7 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
-    expect(loader.getFilePaths()).toEqual(['app.json']);
+    expect(loader.getFilePaths(noLanguages)).toEqual(['app.json']);
   });
 
   test('includes hidden files when ignore_hidden_files is disabled', async () => {
@@ -110,7 +118,7 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, {}, { ignoreHiddenFiles: false }));
 
-    expect(loader.getFilePaths().sort()).toEqual(['.hidden.json', 'app.json']);
+    expect(loader.getFilePaths(noLanguages).sort()).toEqual(['.hidden.json', 'app.json']);
   });
 
   test('includes files under a hidden directory when ignore_hidden_files is disabled', async () => {
@@ -119,7 +127,7 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, {}, { ignoreHiddenFiles: false }));
 
-    expect(loader.getFilePaths().sort()).toEqual(['.config/nested.json', 'app.json']);
+    expect(loader.getFilePaths(noLanguages).sort()).toEqual(['.config/nested.json', 'app.json']);
   });
 
   test('excludes files matching an ignore pattern', async () => {
@@ -128,7 +136,7 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, { ignore: ['skip.json'] }));
 
-    expect(loader.getFilePaths()).toEqual(['app.json']);
+    expect(loader.getFilePaths(noLanguages)).toEqual(['app.json']);
   });
 
   test('excludes files under an ignored directory', async () => {
@@ -137,7 +145,7 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, { ignore: ['vendor'] }));
 
-    expect(loader.getFilePaths()).toEqual(['app.json']);
+    expect(loader.getFilePaths(noLanguages)).toEqual(['app.json']);
   });
 
   test('excludes files matching an ignore pattern with file placeholders', async () => {
@@ -149,7 +157,9 @@ describe('SourceFileLoader', () => {
 
     const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
-    expect(loader.getFilePathsForPattern('/**/*.xml', ['backup/%original_file_name%'])).toEqual(['strings.xml']);
+    expect(loader.getFilePathsForPattern('/**/*.xml', ['backup/%original_file_name%'], noLanguages)).toEqual([
+      'strings.xml',
+    ]);
   });
 
   test('combines language and file placeholders in one ignore pattern', async () => {

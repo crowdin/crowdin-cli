@@ -1,6 +1,7 @@
 import path from 'node:path';
-import type { SourceFilesModel } from '@crowdin/crowdin-api-client';
+import type { LanguagesModel, ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
 import type { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
+import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesExportPattern, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
 import type { Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
@@ -21,6 +22,9 @@ interface SourceGroupFiles {
   patterns: Config['files'][number];
   fileOptions: SourceFileOptions;
   files: SourcePaths[];
+  // Project paths of the local files `ignore` excludes. `ignore` describes local paths, so with `dest`
+  // it cannot be matched against the project path.
+  ignoredProjectPaths: string[];
 }
 
 export type SkipReason = 'already uploading' | 'empty' | 'auto-update disabled';
@@ -47,6 +51,9 @@ export interface UploadSourcesPlanInput {
   projectFiles: ProjectFileIndex;
   projectDirectories: SourceFilesModel.Directory[];
   branchName?: string;
+  // Fill in language placeholders in `ignore` patterns.
+  languages: LanguagesModel.Language[];
+  serverLanguageMapping?: ProjectsGroupsModel.LanguageMapping;
 }
 
 export interface UploadSourcesPlan {
@@ -60,6 +67,8 @@ interface PlanContext extends UploadSourcesPlanInput {
   // Project paths of every local source.
   expectedProjectFilePaths: Set<string>;
 }
+
+type ManagedGroup = Config['files'][number] & { isIgnored: (projectPath: string) => boolean };
 
 // Decides what an upload sources run will do, without calling the API.
 export class UploadSourcesPlanner {
@@ -120,7 +129,14 @@ export class UploadSourcesPlanner {
     return { action: 'update', paths, projectFile: existing.file, rename: !existing.exact };
   }
 
-  private findObsoleteFiles({ config, projectFiles, expectedProjectFilePaths }: PlanContext) {
+  private findObsoleteFiles({
+    config,
+    groups,
+    projectFiles,
+    expectedProjectFilePaths,
+    languages,
+    serverLanguageMapping,
+  }: PlanContext) {
     // Every file the upload will update or rename, so it's never deleted as obsolete first.
     const retainedFileIds = new Set<number>();
 
@@ -132,10 +148,33 @@ export class UploadSourcesPlanner {
       }
     }
 
+    const managedGroups = groups.map(({ patterns, ignoredProjectPaths }) => {
+      const ignoredPaths = new Set(ignoredProjectPaths.map(toProjectPath));
+      // biome-ignore format: one argument per line
+      const matchesIgnore = new IgnoreMatcher(
+        patterns.ignore,
+        {
+          languages,
+          serverLanguageMapping,
+          fileLanguageMapping: patterns.languages_mapping,
+        },
+      ).forProjectFiles(config.preserveHierarchy);
+
+      return {
+        ...patterns,
+        isIgnored: (projectPath: string) => ignoredPaths.has(toProjectPath(projectPath)) || matchesIgnore(projectPath),
+      };
+    });
+
     return projectFiles.files.filter(
       (projectFile) =>
         !retainedFileIds.has(projectFile.id) &&
-        this.isManagedByConfig(projectFile.path, getExportPattern(projectFile.exportOptions), config),
+        this.isManagedByConfig(
+          projectFile.path,
+          getExportPattern(projectFile.exportOptions),
+          managedGroups,
+          config.preserveHierarchy,
+        ),
     );
   }
 
@@ -168,9 +207,10 @@ export class UploadSourcesPlanner {
   private isManagedByConfig(
     projectPath: string,
     fileExportPattern: string | undefined,
-    { files, preserveHierarchy }: Config,
+    groups: ManagedGroup[],
+    preserveHierarchy: boolean,
   ): boolean {
-    return files.some(({ source, dest, translation, ignore }) => {
+    return groups.some(({ source, dest, translation, isIgnored }) => {
       const pathPattern = dest === undefined ? source : prepareDest(dest, stripLeadingSlashes(source));
 
       if (!matchesSourcePattern(projectPath, pathPattern, preserveHierarchy)) {
@@ -182,9 +222,7 @@ export class UploadSourcesPlanner {
         return false;
       }
 
-      return !(ignore ?? []).some((ignorePattern) =>
-        matchesSourcePattern(projectPath, ignorePattern, preserveHierarchy),
-      );
+      return !isIgnored(projectPath);
     });
   }
 

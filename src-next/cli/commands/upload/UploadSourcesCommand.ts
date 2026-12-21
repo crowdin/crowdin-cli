@@ -196,6 +196,8 @@ export default class UploadSourcesCommand {
       projectFiles,
       projectDirectories: projectDirectoryList,
       branchName: branch?.name,
+      languages: project.targetLanguages,
+      serverLanguageMapping: hasManagerAccess(project) ? project.languageMapping : undefined,
     });
 
     if (deleteObsolete) {
@@ -289,20 +291,26 @@ export default class UploadSourcesCommand {
     const sourceFileLoader = new SourceFileLoader(config);
 
     return config.files.map((patterns) => {
-      const localFilePaths = sourceFileLoader.getFilePathsForPattern(patterns.source, patterns.ignore, {
-        languages: project.targetLanguages,
-        serverLanguageMapping,
-        fileLanguageMapping: patterns.languages_mapping,
-      });
-      const commonPath = config.preserveHierarchy ? '' : getCommonPath(localFilePaths);
+      // biome-ignore format: one argument per line
+      const { filePaths, ignoredFilePaths } = sourceFileLoader.scanPattern(
+        patterns.source,
+        patterns.ignore,
+        {
+          languages: project.targetLanguages,
+          serverLanguageMapping,
+          fileLanguageMapping: patterns.languages_mapping,
+        },
+      );
+      const commonPath = config.preserveHierarchy ? '' : getCommonPath(filePaths);
 
       return {
         patterns,
         fileOptions: this.resolveSourceFileOptions(patterns, options),
-        files: localFilePaths.map((localFilePath) => ({
+        files: filePaths.map((localFilePath) => ({
           localFilePath,
           projectPath: resolveProjectPath(localFilePath, patterns, commonPath),
         })),
+        ignoredProjectPaths: ignoredFilePaths.map((filePath) => resolveProjectPath(filePath, patterns, commonPath)),
       };
     });
   }

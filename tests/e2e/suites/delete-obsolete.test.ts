@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { expectFailure } from '../helpers/cli.ts';
+import { clearDir } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
 import { type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
@@ -138,5 +139,46 @@ describe('delete obsolete', () => {
 
     // Nothing obsolete remains, so a real --delete-obsolete run changes nothing on the server.
     expect(await projectFilePaths(ctx)).toEqual(beforeFiles);
+  });
+
+  test('keeps ignored files, even when their folder is gone locally', async () => {
+    const uploadArgs = ['upload', 'sources', '--base-path', 'sources_ignore'];
+    const ignoredGroupPaths = async () =>
+      (await projectFilePaths(ctx)).filter((filePath) => filePath.startsWith('ignored/'));
+
+    await switchConfig(ctx, 'crowdin-ignore', { ignore: [] });
+    expect(await ctx.runner.run(uploadArgs)).toMatchObject({ exitCode: 0 });
+    expect(await ignoredGroupPaths()).toEqual([
+      'ignored/app.json',
+      'ignored/stale.json',
+      'ignored/uk/app.json',
+      'ignored/vendor/lib.json',
+    ]);
+
+    await switchConfig(ctx, 'crowdin-ignore', { ignore: ['/ignored/vendor', '/ignored/%two_letters_code%/**'] });
+    await clearDir(ctx.workspace, 'sources_ignore/ignored/stale.json', 'sources_ignore/ignored/vendor');
+
+    expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
+    expect(await ignoredGroupPaths()).toEqual(['ignored/app.json', 'ignored/uk/app.json', 'ignored/vendor/lib.json']);
+  });
+
+  test('keeps the project copy of an ignored file uploaded through a dest', async () => {
+    const uploadArgs = ['upload', 'sources', '--base-path', 'sources_ignore'];
+    const mappedPaths = async () =>
+      (await projectFilePaths(ctx)).filter((filePath) => filePath.startsWith('mapped-project/'));
+
+    await switchConfig(ctx, 'crowdin-ignore-dest', { ignore: [] });
+    expect(await ctx.runner.run(uploadArgs)).toMatchObject({ exitCode: 0 });
+    expect(await mappedPaths()).toEqual([
+      'mapped-project/app.json',
+      'mapped-project/skip.json',
+      'mapped-project/stale.json',
+    ]);
+
+    await switchConfig(ctx, 'crowdin-ignore-dest', { ignore: ['/mapped/skip.json'] });
+    await clearDir(ctx.workspace, 'sources_ignore/mapped/stale.json');
+
+    expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
+    expect(await mappedPaths()).toEqual(['mapped-project/app.json', 'mapped-project/skip.json']);
   });
 });
