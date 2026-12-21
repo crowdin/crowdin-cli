@@ -282,6 +282,17 @@ export class TranslationService {
       try {
         return await this.apiClient.translationsApi.buildProject(this.projectId, request);
       } catch (error) {
+        if (this.isTooManyBuildsError(error)) {
+          const latest = await this.findLatestFinishedBuild(request);
+
+          if (latest) {
+            this.output.warning(`Too many project builds; reusing latest finished build (#${latest.data.id})`);
+            return latest;
+          }
+
+          throw error;
+        }
+
         if (!this.isBuildInProgressError(error)) {
           throw error;
         }
@@ -300,11 +311,44 @@ export class TranslationService {
     }
   }
 
+  private async findLatestFinishedBuild(
+    request?: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest,
+  ) {
+    const branchId = request?.branchId;
+    const pseudo = Boolean(request && 'pseudo' in request && request.pseudo);
+
+    try {
+      const response = await this.apiClient.translationsApi.listProjectBuilds(
+        this.projectId,
+        branchId !== undefined ? { branchId } : undefined,
+      );
+
+      return response.data
+        .filter(
+          ({ data }) =>
+            data.status === 'finished' &&
+            (data.attributes?.branchId ?? undefined) === branchId &&
+            Boolean(data.attributes?.pseudo) === pseudo,
+        )
+        .sort(
+          (a, b) =>
+            Date.parse(b.data.finishedAt ?? b.data.createdAt ?? '') -
+              Date.parse(a.data.finishedAt ?? a.data.createdAt ?? '') || b.data.id - a.data.id,
+        )[0];
+    } catch {
+      return undefined;
+    }
+  }
+
   private isBuildInProgressError(error: unknown): boolean {
     return (
       error instanceof CrowdinError &&
       Number(error.code) === 409 &&
       error.message.includes('Another build is currently in progress')
     );
+  }
+
+  private isTooManyBuildsError(error: unknown): boolean {
+    return error instanceof CrowdinError && error.message.toLowerCase().includes('too many project builds');
   }
 }
