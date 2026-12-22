@@ -54,7 +54,7 @@ describe('LabelService', () => {
       } as never);
       const addLabel = spyOn(apiClient.labelsApi, 'addLabel');
 
-      expect(labelService.resolveLabelIds(['bug', 'missing'], false)).rejects.toThrow(
+      await expect(labelService.resolveLabelIds(['bug', 'missing'], false)).rejects.toThrow(
         "Project doesn't contain the 'missing' label",
       );
       expect(addLabel).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe('LabelService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.labelsApi, 'listLabels').mockRejectedValue(new Error('unauthorized'));
 
-      expect(labelService.resolveLabelIds(['bug'])).rejects.toThrow(CliError);
+      await expect(labelService.resolveLabelIds(['bug'])).rejects.toThrow(CliError);
     });
   });
 
@@ -82,7 +82,7 @@ describe('LabelService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.labelsApi, 'listLabels').mockRejectedValue(new Error('timeout'));
 
-      expect(labelService.listLabelsMap()).rejects.toThrow(CliError);
+      await expect(labelService.listLabelsMap()).rejects.toThrow(CliError);
     });
   });
 

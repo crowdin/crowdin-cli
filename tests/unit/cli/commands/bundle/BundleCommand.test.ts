@@ -162,7 +162,7 @@ describe('BundleCommand', () => {
     test('requires bundle name argument', async () => {
       const cmd = createBundleCommand();
 
-      expect(cmd.addAction(createCommandContext(globalOptions, []))).rejects.toThrow(
+      await expect(cmd.addAction(createCommandContext(globalOptions, []))).rejects.toThrow(
         new CliError("Bundle name can't be empty"),
       );
     });
@@ -170,13 +170,13 @@ describe('BundleCommand', () => {
     test('validates required options', async () => {
       const cmd = createBundleCommand();
 
-      expect(cmd.addAction(createCommandContext(globalOptions, ['bundle'], {}))).rejects.toThrow(
+      await expect(cmd.addAction(createCommandContext(globalOptions, ['bundle'], {}))).rejects.toThrow(
         new CliError("'--format' can't be empty"),
       );
-      expect(cmd.addAction(createCommandContext(globalOptions, ['bundle'], { format: 'json' }))).rejects.toThrow(
+      await expect(cmd.addAction(createCommandContext(globalOptions, ['bundle'], { format: 'json' }))).rejects.toThrow(
         new CliError("'--source-pattern' can't be empty"),
       );
-      expect(
+      await expect(
         cmd.addAction(createCommandContext(globalOptions, ['bundle'], { format: 'json', sourcePattern: ['/src/**'] })),
       ).rejects.toThrow(new CliError("'--export-pattern' can't be empty"));
     });
@@ -260,10 +260,10 @@ describe('BundleCommand', () => {
     test('validates id argument', async () => {
       const cmd = createBundleCommand();
 
-      expect(cmd.deleteAction(createCommandContext(globalOptions, []))).rejects.toThrow(
+      await expect(cmd.deleteAction(createCommandContext(globalOptions, []))).rejects.toThrow(
         new CliError('Bundle id can not be empty'),
       );
-      expect(cmd.deleteAction(createCommandContext(globalOptions, ['abc']))).rejects.toThrow(
+      await expect(cmd.deleteAction(createCommandContext(globalOptions, ['abc']))).rejects.toThrow(
         new CliError('Bundle id must be numeric'),
       );
     });
@@ -415,7 +415,7 @@ describe('BundleCommand', () => {
 
       bundleService.get.mockResolvedValue(null);
 
-      expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toMatchObject({
+      await expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toMatchObject({
         message: "Couldn't find bundle by the specified ID",
         exitCode: 102,
       });
@@ -438,11 +438,11 @@ describe('BundleCommand', () => {
 
       const cmd = createBundleCommand(createOutput(textOptions()));
 
-      expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toThrow(
+      await expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toThrow(
         'would be extracted outside the base path',
       );
 
-      expect(stat(path.join(tempRoot, '..', 'escaped.json'))).rejects.toThrow();
+      await expect(stat(path.join(tempRoot, '..', 'escaped.json'))).rejects.toThrow();
     });
 
     test('builds, downloads and extracts the bundle, then removes the archive', async () => {
@@ -458,7 +458,7 @@ describe('BundleCommand', () => {
       expect(extracted).toBe('{"hello":"world"}');
 
       // Archive removed by default (no --keep-archive).
-      expect(stat(path.join(tempRoot, 'bundle-export-1.zip'))).rejects.toThrow();
+      await expect(stat(path.join(tempRoot, 'bundle-export-1.zip'))).rejects.toThrow();
     });
 
     test('reports build progress on the spinner', async () => {
@@ -481,7 +481,7 @@ describe('BundleCommand', () => {
 
       const cmd = createBundleCommand(createOutput(textOptions()));
 
-      expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toThrow(
+      await expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toThrow(
         new CliError('Failed to build the bundle'),
       );
     });
@@ -495,7 +495,7 @@ describe('BundleCommand', () => {
       await cmd.downloadAction(createCommandContext(textOptions({ dryrun: true }), ['5']));
 
       expect(successSpy).toHaveBeenCalledWith('messages/en.json');
-      expect(stat(path.join(tempRoot, 'messages/en.json'))).rejects.toThrow();
+      await expect(stat(path.join(tempRoot, 'messages/en.json'))).rejects.toThrow();
     });
 
     test('reports extracted paths as a list in a machine format', async () => {

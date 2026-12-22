@@ -66,7 +66,7 @@ describe('DownloadSourcesCommand', () => {
       } as never);
       const listFiles = spyOn(apiClient.sourceFilesApi, 'listProjectFiles');
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         'File management is not available for string-based projects',
       );
       expect(listFiles).not.toHaveBeenCalled();
@@ -206,7 +206,7 @@ describe('DownloadSourcesCommand', () => {
         branch: 'nonexistent',
       });
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         new CliError("Project doesn't contain the 'nonexistent' branch"),
       );
     });
@@ -250,7 +250,7 @@ describe('DownloadSourcesCommand', () => {
 
       commandContext = createCommandContext({ ...globalOptions, reviewed: true });
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         new CliError('Reviewed sources build failed'),
       );
     });
@@ -278,7 +278,9 @@ describe('DownloadSourcesCommand', () => {
       });
       spyOn(globalThis, 'fetch').mockResolvedValue(new Response('source content'));
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow('Current execution finished with errors');
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+        'Current execution finished with errors',
+      );
 
       expect(await Bun.file(join(tempDir, 'resources', 'en', 'messages.json')).text()).toBe('source content');
       expect(error.mock.calls.flat().join('\n')).toContain("Failed to download 'resources/en/broken.json'");

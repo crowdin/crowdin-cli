@@ -115,8 +115,8 @@ describe('ConfigCommand lint', () => {
 
     const promise = createConfigCommand().lintAction(createCommandContext({ ...globalOptions, config: configPath }));
 
-    expect(promise).rejects.toBeInstanceOf(CliError);
-    expect(promise).rejects.toThrow('https://developer.crowdin.com/language-codes');
+    await expect(promise).rejects.toBeInstanceOf(CliError);
+    await expect(promise).rejects.toThrow('https://developer.crowdin.com/language-codes');
   });
 
   test('fails when a source pattern matches no files on disk', async () => {
@@ -125,8 +125,8 @@ describe('ConfigCommand lint', () => {
 
     const promise = createConfigCommand().lintAction(createCommandContext({ ...globalOptions, config: configPath }));
 
-    expect(promise).rejects.toBeInstanceOf(CliError);
-    expect(promise).rejects.toThrow("No source files found for '/missing/*.json'");
+    await expect(promise).rejects.toBeInstanceOf(CliError);
+    await expect(promise).rejects.toThrow("No source files found for '/missing/*.json'");
   });
 
   test('reports an invalid configuration with its title once', async () => {
@@ -135,7 +135,7 @@ describe('ConfigCommand lint', () => {
 
     const promise = createConfigCommand().lintAction(createCommandContext({ ...globalOptions, config: configPath }));
 
-    expect(promise).rejects.toThrow(
+    await expect(promise).rejects.toThrow(
       /^Configuration file is invalid\. Check the following parameters in your configuration file:\n\t- The base path '.*missing' was not found/,
     );
   });

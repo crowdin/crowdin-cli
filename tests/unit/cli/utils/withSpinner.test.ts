@@ -49,7 +49,7 @@ describe('withSpinner', () => {
       throw new CrowdinError('quota exceeded', 403, {});
     });
 
-    expect(failing).rejects.toThrow('Failed to build. quota exceeded');
+    await expect(failing).rejects.toThrow('Failed to build. quota exceeded');
 
     const error = (await failing.catch((thrown: unknown) => thrown)) as CliError;
 

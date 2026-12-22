@@ -54,7 +54,7 @@ describe('StringService', () => {
         data: { identifier: 'upload-1', status: 'failed', progress: 0 },
       } as never);
 
-      expect(stringService.uploadStrings(request, 'src/app.json')).rejects.toThrow(
+      await expect(stringService.uploadStrings(request, 'src/app.json')).rejects.toThrow(
         "Failed to upload strings for file 'src/app.json'",
       );
     });
@@ -62,7 +62,7 @@ describe('StringService', () => {
     test('wraps an upload request error as CliError', async () => {
       spyOn(apiClient.sourceStringsApi, 'uploadStrings').mockRejectedValue(new Error('boom'));
 
-      expect(stringService.uploadStrings(request, 'src/app.json')).rejects.toThrow(CliError);
+      await expect(stringService.uploadStrings(request, 'src/app.json')).rejects.toThrow(CliError);
     });
   });
 

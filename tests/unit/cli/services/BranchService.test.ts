@@ -53,7 +53,7 @@ describe('BranchService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'listProjectBranches').mockRejectedValue(new Error('Network error'));
 
-      expect(branchService.getBranch('main')).rejects.toThrow(CliError);
+      await expect(branchService.getBranch('main')).rejects.toThrow(CliError);
     });
 
     test('normalizes unsupported characters before resolving', async () => {
@@ -142,7 +142,7 @@ describe('BranchService', () => {
     test('throws CliError when branch not found', async () => {
       spyOn(apiClient.sourceFilesApi, 'listProjectBranches').mockResolvedValue({ data: [] } as never);
 
-      expect(branchService.resolveBranchId('missing')).rejects.toThrow(
+      await expect(branchService.resolveBranchId('missing')).rejects.toThrow(
         new CliError("Project doesn't contain the 'missing' branch"),
       );
     });
@@ -174,7 +174,7 @@ describe('BranchService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'listProjectBranches').mockRejectedValue(new Error('timeout'));
 
-      expect(branchService.list()).rejects.toThrow(CliError);
+      await expect(branchService.list()).rejects.toThrow(CliError);
     });
   });
 
@@ -193,7 +193,9 @@ describe('BranchService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'createBranch').mockRejectedValue(new Error('boom'));
 
-      expect(branchService.add({ name: 'dev' })).rejects.toThrow(new CliError("Failed to add branch 'dev'. boom"));
+      await expect(branchService.add({ name: 'dev' })).rejects.toThrow(
+        new CliError("Failed to add branch 'dev'. boom"),
+      );
     });
   });
 
@@ -209,7 +211,7 @@ describe('BranchService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'deleteBranch').mockRejectedValue(new Error('boom'));
 
-      expect(branchService.delete(14)).rejects.toThrow(CliError);
+      await expect(branchService.delete(14)).rejects.toThrow(CliError);
     });
   });
 
@@ -229,7 +231,7 @@ describe('BranchService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'editBranch').mockRejectedValue(new Error('boom'));
 
-      expect(branchService.edit(14, [])).rejects.toThrow(CliError);
+      await expect(branchService.edit(14, [])).rejects.toThrow(CliError);
     });
   });
 
@@ -271,7 +273,7 @@ describe('BranchService', () => {
       } as never);
       const getCloned = spyOn(apiClient.sourceFilesApi, 'getClonedBranch');
 
-      expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
+      await expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
         new CliError('Failed to clone the branch'),
       );
       expect(getCloned).not.toHaveBeenCalled();
@@ -282,7 +284,7 @@ describe('BranchService', () => {
         new CrowdinValidationError('Name must be unique', [], {}),
       );
 
-      expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
+      await expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
         new CliError("Branch 'cloned' already exists in the project"),
       );
     });
@@ -292,7 +294,7 @@ describe('BranchService', () => {
         new CrowdinValidationError('Name must be unique', [], {}),
       );
 
-      expect(branchService.cloneBranch(14, { name: 'feature.x', title: 'feature/x' })).rejects.toThrow(
+      await expect(branchService.cloneBranch(14, { name: 'feature.x', title: 'feature/x' })).rejects.toThrow(
         new CliError("Branch 'feature/x' already exists in the project"),
       );
     });
@@ -300,7 +302,7 @@ describe('BranchService', () => {
     test('wraps a start error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'clonedBranch').mockRejectedValue(new Error('boom'));
 
-      expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
+      await expect(branchService.cloneBranch(14, { name: 'cloned' })).rejects.toThrow(
         new CliError('Failed to clone the branch. boom'),
       );
     });
@@ -349,7 +351,7 @@ describe('BranchService', () => {
       } as never);
       const getSummary = spyOn(apiClient.sourceFilesApi, 'getBranchMergeSummary');
 
-      expect(branchService.mergeBranch(15, { sourceBranchId: 14 })).rejects.toThrow(
+      await expect(branchService.mergeBranch(15, { sourceBranchId: 14 })).rejects.toThrow(
         new CliError('Failed to merge the branch'),
       );
       expect(getSummary).not.toHaveBeenCalled();
@@ -358,7 +360,7 @@ describe('BranchService', () => {
     test('wraps a start error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'mergeBranch').mockRejectedValue(new Error('boom'));
 
-      expect(branchService.mergeBranch(15, { sourceBranchId: 14 })).rejects.toThrow(
+      await expect(branchService.mergeBranch(15, { sourceBranchId: 14 })).rejects.toThrow(
         new CliError('Failed to merge the branch. boom'),
       );
     });

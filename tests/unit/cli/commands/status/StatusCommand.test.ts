@@ -149,7 +149,7 @@ describe('StatusCommand', () => {
     spyOn(projectService, 'loadProject').mockResolvedValue(mockProject as never);
     spyOn(progressService, 'loadProjectProgress').mockResolvedValue([createProgress('fr', 99, 100)] as never);
 
-    expect(statusCommand.translationStatusAction(commandContext)).rejects.toThrow(
+    await expect(statusCommand.translationStatusAction(commandContext)).rejects.toThrow(
       new CliError('The current project is incomplete'),
     );
   });
@@ -161,7 +161,7 @@ describe('StatusCommand', () => {
     spyOn(projectService, 'loadProject').mockResolvedValue(mockProject as never);
     spyOn(progressService, 'loadProjectProgress').mockResolvedValue([createProgress('fr', 99, 100)] as never);
 
-    expect(
+    await expect(
       statusCommand.translationStatusAction(createCommandContext({ ...globalOptions, failIfIncomplete: true })),
     ).rejects.toThrow(new CliError('The current project is incomplete'));
 
@@ -234,7 +234,7 @@ describe('StatusCommand', () => {
     spyOn(projectService, 'loadProject').mockResolvedValue(mockProject as never);
     spyOn(progressService, 'loadProjectProgress').mockResolvedValue([createProgress('fr', 99, 100)] as never);
 
-    expect(
+    await expect(
       statusCommand.translationStatusAction(
         createCommandContext({ ...globalOptions, verbose: true, failIfIncomplete: true }),
       ),
@@ -353,7 +353,7 @@ describe('StatusCommand', () => {
       data: [{ data: { id: 44, path: '/feature/docs/readme.md', branchId: 7 } }],
     } as never);
 
-    expect(statusCommand.defaultAction(commandContext)).rejects.toThrow(
+    await expect(statusCommand.defaultAction(commandContext)).rejects.toThrow(
       new CliError("Project doesn't contain the 'feature/docs/readme.md' file"),
     );
   });

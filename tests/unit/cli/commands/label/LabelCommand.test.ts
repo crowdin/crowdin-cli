@@ -145,7 +145,7 @@ describe('LabelCommand', () => {
     const labelCommand = createLabelCommand();
     labelService.list.mockRejectedValue(new CliError('Failed to list labels'));
 
-    expect(labelCommand.listAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(labelCommand.listAction(createCommandContext(globalOptions))).rejects.toThrow(
       new CliError('Failed to list labels'),
     );
   });
@@ -178,7 +178,7 @@ describe('LabelCommand', () => {
   test('requires title for add action', async () => {
     const labelCommand = createLabelCommand();
 
-    expect(labelCommand.addAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(labelCommand.addAction(createCommandContext(globalOptions))).rejects.toThrow(
       new CliError('Label title is required'),
     );
     expect(labelService.add).not.toHaveBeenCalled();
@@ -189,7 +189,7 @@ describe('LabelCommand', () => {
     labelService.list.mockResolvedValue([]);
     labelService.add.mockRejectedValue(new CliError("Failed to add label 'main'"));
 
-    expect(labelCommand.addAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
+    await expect(labelCommand.addAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
       new CliError("Failed to add label 'main'"),
     );
   });
@@ -208,7 +208,7 @@ describe('LabelCommand', () => {
   test('requires title for delete action', async () => {
     const labelCommand = createLabelCommand();
 
-    expect(labelCommand.deleteAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(labelCommand.deleteAction(createCommandContext(globalOptions))).rejects.toThrow(
       new CliError('Label title is required'),
     );
     expect(labelService.delete).not.toHaveBeenCalled();
@@ -218,9 +218,9 @@ describe('LabelCommand', () => {
     const labelCommand = createLabelCommand();
     labelService.list.mockResolvedValue([createLabel({ id: 12, title: 'main' })]);
 
-    expect(labelCommand.deleteAction(createCommandContext(globalOptions, ['not-existing-label']))).rejects.toThrow(
-      new CliError("Couldn't find label by the specified title"),
-    );
+    await expect(
+      labelCommand.deleteAction(createCommandContext(globalOptions, ['not-existing-label'])),
+    ).rejects.toThrow(new CliError("Couldn't find label by the specified title"));
     expect(labelService.delete).not.toHaveBeenCalled();
   });
 
@@ -228,7 +228,7 @@ describe('LabelCommand', () => {
     const labelCommand = createLabelCommand();
     labelService.list.mockResolvedValue([]);
 
-    expect(labelCommand.deleteAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
+    await expect(labelCommand.deleteAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
       new CliError("Couldn't find label by the specified title"),
     );
     expect(labelService.delete).not.toHaveBeenCalled();
@@ -239,7 +239,7 @@ describe('LabelCommand', () => {
     labelService.list.mockResolvedValue([createLabel({ id: 12, title: 'main' })]);
     labelService.delete.mockRejectedValue(new CliError('Failed to delete label'));
 
-    expect(labelCommand.deleteAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
+    await expect(labelCommand.deleteAction(createCommandContext(globalOptions, ['main']))).rejects.toThrow(
       new CliError('Failed to delete label'),
     );
   });

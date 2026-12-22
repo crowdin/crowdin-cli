@@ -91,7 +91,7 @@ describe('downloadToFile', () => {
   test('throws CliError for a failed request', async () => {
     spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<Error/>', { status: 403 }));
 
-    expect(downloadToFile('https://example.test/file.txt', join(tempDir, 'file.txt'))).rejects.toThrow(
+    await expect(downloadToFile('https://example.test/file.txt', join(tempDir, 'file.txt'))).rejects.toThrow(
       new CliError('Download failed with status 403'),
     );
   });
@@ -101,7 +101,7 @@ describe('downloadToFile', () => {
   test('rejects a body shorter than content-length', async () => {
     spyOn(globalThis, 'fetch').mockResolvedValue(new Response('short', { headers: { 'content-length': '4096' } }));
 
-    expect(downloadToFile('https://example.test/file.txt', join(tempDir, 'file.txt'))).rejects.toThrow(
+    await expect(downloadToFile('https://example.test/file.txt', join(tempDir, 'file.txt'))).rejects.toThrow(
       new CliError('Download is incomplete: got 5 of 4096 bytes'),
     );
   });
@@ -143,7 +143,7 @@ describe('withDownloadedArchive', () => {
     spyOn(globalThis, 'fetch').mockResolvedValue(new Response('zip bytes'));
     let archive = '';
 
-    expect(
+    await expect(
       withDownloadedArchive('https://example.test/a.zip', 'crowdin-test-', output, async (path) => {
         archive = path;
 

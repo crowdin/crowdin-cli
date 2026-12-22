@@ -163,7 +163,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       configuredProjectId = undefined;
 
-      expect(glossaryCommand.listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
+      await expect(glossaryCommand.listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
         "Required option 'project_id' is missing",
       );
     });
@@ -243,7 +243,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       glossaryService.list.mockRejectedValue(new CliError('Failed to list glossaries'));
 
-      expect(glossaryCommand.listAction(createCommandContext({}))).rejects.toThrow(
+      await expect(glossaryCommand.listAction(createCommandContext({}))).rejects.toThrow(
         new CliError('Failed to list glossaries'),
       );
     });
@@ -327,7 +327,7 @@ describe('GlossaryCommand', () => {
     test('throws error for unsupported --to extension', async () => {
       const glossaryCommand = createGlossaryCommand();
 
-      expect(glossaryCommand.downloadAction(createCommandContext({ to: 'file.txt' }, ['42']))).rejects.toThrow(
+      await expect(glossaryCommand.downloadAction(createCommandContext({ to: 'file.txt' }, ['42']))).rejects.toThrow(
         new CliError('Supported formats: tbx, csv, xlsx'),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -336,7 +336,7 @@ describe('GlossaryCommand', () => {
     test('requires a numeric glossary id', async () => {
       const glossaryCommand = createGlossaryCommand();
 
-      expect(glossaryCommand.downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
+      await expect(glossaryCommand.downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
         new CliError('Glossary id must be numeric'),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -346,7 +346,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       glossaryService.get.mockRejectedValue(new CliError('Failed to get glossary #45'));
 
-      expect(glossaryCommand.downloadAction(createCommandContext({}, ['45']))).rejects.toThrow(
+      await expect(glossaryCommand.downloadAction(createCommandContext({}, ['45']))).rejects.toThrow(
         new CliError('Failed to get glossary #45'),
       );
       expect(glossaryService.export).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       spyOn(globalThis, 'fetch').mockResolvedValue(new Response('nope', { status: 500 }));
 
-      expect(glossaryCommand.downloadAction(createCommandContext({}, ['42']))).rejects.toThrow(
+      await expect(glossaryCommand.downloadAction(createCommandContext({}, ['42']))).rejects.toThrow(
         new CliError('Download failed with status 500'),
       );
     });
@@ -441,7 +441,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       const missing = join(tempDir, 'missing.tbx');
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [missing]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [missing]))).rejects.toThrow(
         new CliError(`File '${missing}' not found in the Crowdin project`),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -452,7 +452,7 @@ describe('GlossaryCommand', () => {
       const folder = join(tempDir, 'folder.tbx');
       await mkdir(folder);
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [folder]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [folder]))).rejects.toThrow(
         new CliError('The specified file is a directory'),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -463,7 +463,7 @@ describe('GlossaryCommand', () => {
       const txtFile = join(tempDir, 'file.txt');
       await writeFile(txtFile, 'text');
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [txtFile]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [txtFile]))).rejects.toThrow(
         new CliError('Supported formats: tbx, csv, xlsx'),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -472,7 +472,7 @@ describe('GlossaryCommand', () => {
     test('rejects scheme for non-spreadsheet files', async () => {
       const glossaryCommand = createGlossaryCommand();
 
-      expect(
+      await expect(
         glossaryCommand.uploadAction(createCommandContext({ id: 42, scheme: ['term_en=0'] }, [tbxFile])),
       ).rejects.toThrow(new CliError('Scheme is used only for CSV or XLS/XLSX files'));
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -483,7 +483,7 @@ describe('GlossaryCommand', () => {
       const csvFile = join(tempDir, 'file.csv');
       await writeFile(csvFile, 'term_en');
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [csvFile]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [csvFile]))).rejects.toThrow(
         new CliError('Scheme is required for CSV or XLS/XLSX files'),
       );
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -492,7 +492,7 @@ describe('GlossaryCommand', () => {
     test('rejects first line header flag for non-spreadsheet files', async () => {
       const glossaryCommand = createGlossaryCommand();
 
-      expect(
+      await expect(
         glossaryCommand.uploadAction(createCommandContext({ id: 42, firstLineContainsHeader: true }, [tbxFile])),
       ).rejects.toThrow(new CliError("'--first-line-contains-header' is used only for CSV or XLS/XLSX files"));
       expect(glossaryService.get).not.toHaveBeenCalled();
@@ -501,7 +501,7 @@ describe('GlossaryCommand', () => {
     test('requires language when creating a new glossary', async () => {
       const glossaryCommand = createGlossaryCommand();
 
-      expect(glossaryCommand.uploadAction(createCommandContext({}, [tbxFile]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({}, [tbxFile]))).rejects.toThrow(
         new CliError("'--language' is required for creating new glossary"),
       );
       expect(glossaryService.add).not.toHaveBeenCalled();
@@ -512,7 +512,7 @@ describe('GlossaryCommand', () => {
       const csvFile = join(tempDir, 'file.csv');
       await writeFile(csvFile, 'term_en');
 
-      expect(
+      await expect(
         glossaryCommand.uploadAction(createCommandContext({ id: 42, scheme: ['term_en'] }, [csvFile])),
       ).rejects.toThrow(
         new CliError(
@@ -526,7 +526,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       glossaryService.get.mockRejectedValue(new CliError('Failed to get glossary #43'));
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 43 }, [tbxFile]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 43 }, [tbxFile]))).rejects.toThrow(
         new CliError('Failed to get glossary #43'),
       );
       expect(storageService.addStorage).not.toHaveBeenCalled();
@@ -537,7 +537,7 @@ describe('GlossaryCommand', () => {
       const glossaryCommand = createGlossaryCommand();
       storageService.addStorage.mockRejectedValue(new CliError('Failed to upload file.tbx'));
 
-      expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [tbxFile]))).rejects.toThrow(
+      await expect(glossaryCommand.uploadAction(createCommandContext({ id: 42 }, [tbxFile]))).rejects.toThrow(
         new CliError('Failed to upload file.tbx'),
       );
       expect(glossaryService.import).not.toHaveBeenCalled();

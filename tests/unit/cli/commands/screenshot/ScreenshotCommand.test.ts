@@ -187,10 +187,10 @@ describe('ScreenshotCommand', () => {
   test('deleteAction validates id', async () => {
     const cmd = createScreenshotCommand();
 
-    expect(cmd.deleteAction(createCommandContext(globalOptions, []))).rejects.toThrow(
+    await expect(cmd.deleteAction(createCommandContext(globalOptions, []))).rejects.toThrow(
       new CliError('Screenshot id can not be empty'),
     );
-    expect(cmd.deleteAction(createCommandContext(globalOptions, ['abc']))).rejects.toThrow(
+    await expect(cmd.deleteAction(createCommandContext(globalOptions, ['abc']))).rejects.toThrow(
       new CliError('Screenshot id must be numeric'),
     );
   });
@@ -237,7 +237,7 @@ describe('ScreenshotCommand', () => {
   test('uploadAction validates required file argument', async () => {
     const cmd = createScreenshotCommand();
 
-    expect(cmd.uploadAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(cmd.uploadAction(createCommandContext(globalOptions))).rejects.toThrow(
       new CliError('Screenshot path can not be empty'),
     );
   });
@@ -247,7 +247,7 @@ describe('ScreenshotCommand', () => {
     const localPath = path.join(tempDirectory, 'wrong.txt');
     await writeFile(localPath, 'invalid');
 
-    expect(cmd.uploadAction(createCommandContext(globalOptions, [localPath]))).rejects.toThrow(
+    await expect(cmd.uploadAction(createCommandContext(globalOptions, [localPath]))).rejects.toThrow(
       new CliError('Wrong format of the file. Supported formats: jpeg, jpg, png, gif'),
     );
   });
@@ -257,13 +257,13 @@ describe('ScreenshotCommand', () => {
     const localPath = path.join(tempDirectory, 'welcome.png');
     await writeFile(localPath, 'image');
 
-    expect(
+    await expect(
       cmd.uploadAction(createCommandContext({ ...globalOptions, file: '/home/index.ts' }, [localPath])),
     ).rejects.toThrow(new CliError("'--auto-tag' is required for '--file' option"));
-    expect(cmd.uploadAction(createCommandContext({ ...globalOptions, branch: 'main' }, [localPath]))).rejects.toThrow(
-      new CliError("'--auto-tag' is required for '--branch' option"),
-    );
-    expect(
+    await expect(
+      cmd.uploadAction(createCommandContext({ ...globalOptions, branch: 'main' }, [localPath])),
+    ).rejects.toThrow(new CliError("'--auto-tag' is required for '--branch' option"));
+    await expect(
       cmd.uploadAction(createCommandContext({ ...globalOptions, directory: '/src' }, [localPath])),
     ).rejects.toThrow(new CliError("'--auto-tag' is required for '--directory' option"));
   });
@@ -289,7 +289,7 @@ describe('ScreenshotCommand', () => {
       expect.objectContaining({ labelIds: [1], excludeLabelIds: [2] }),
     );
 
-    expect(cmd.listAction(createCommandContext({ ...globalOptions, label: ['nope'] }))).rejects.toThrow(
+    await expect(cmd.listAction(createCommandContext({ ...globalOptions, label: ['nope'] }))).rejects.toThrow(
       new CliError("Project doesn't contain the 'nope' label"),
     );
   });
@@ -394,10 +394,10 @@ describe('ScreenshotCommand', () => {
       throw new CliError(`Project doesn't contain the '${directoryPath}' directory`);
     });
 
-    expect(
+    await expect(
       cmd.uploadAction(createCommandContext({ ...globalOptions, autoTag: true, file: '/missing.ts' }, [localPath])),
     ).rejects.toThrow(new CliError("Project doesn't contain the '/missing.ts' file"));
-    expect(
+    await expect(
       cmd.uploadAction(createCommandContext({ ...globalOptions, autoTag: true, directory: '/missing' }, [localPath])),
     ).rejects.toThrow(new CliError("Project doesn't contain the '/missing' directory"));
   });
@@ -489,7 +489,9 @@ describe('ScreenshotCommand', () => {
     test('rejects a directory without images', async () => {
       await writeImages(['notes.txt']);
 
-      expect(createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath]))).rejects.toThrow(
+      await expect(
+        createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath])),
+      ).rejects.toThrow(
         new CliError(`No screenshots found in '${folderPath}'. Supported formats: jpeg, jpg, png, gif`),
       );
     });
@@ -497,7 +499,9 @@ describe('ScreenshotCommand', () => {
     test('rejects images sharing a name before uploading anything', async () => {
       await writeImages(['login.png', 'mobile/login.png']);
 
-      expect(createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath]))).rejects.toThrow(
+      await expect(
+        createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath])),
+      ).rejects.toThrow(
         new CliError(
           `Screenshot names must be unique, found images with the same name: ${path.join(
             folderPath,
@@ -519,9 +523,9 @@ describe('ScreenshotCommand', () => {
         return createScreenshot(1, request.name);
       });
 
-      expect(createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath]))).rejects.toThrow(
-        new CliError('Current execution finished with errors'),
-      );
+      await expect(
+        createScreenshotCommand().uploadAction(createCommandContext(globalOptions, [folderPath])),
+      ).rejects.toThrow(new CliError('Current execution finished with errors'));
 
       expect(screenshotService.upload).toHaveBeenCalledTimes(3);
       expect(errorSpy).toHaveBeenCalledWith(

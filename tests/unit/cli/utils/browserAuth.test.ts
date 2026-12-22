@@ -76,7 +76,7 @@ describe('browserAuth', () => {
     const response = await callback('error=access_denied');
 
     expect(await response.text()).toContain('Something went wrong.');
-    expect(authorization).rejects.toThrow('access_denied');
+    await expect(authorization).rejects.toThrow('access_denied');
   });
 
   test.each([
@@ -90,7 +90,7 @@ describe('browserAuth', () => {
     const response = await callback(`access_token=${accessToken({ domain })}`);
 
     expect(await response.text()).toContain('Something went wrong.');
-    expect(authorization).rejects.toThrow('invalid organization domain');
+    await expect(authorization).rejects.toThrow('invalid organization domain');
   });
 
   test('rejects a malformed access token instead of waiting forever', async () => {
@@ -100,7 +100,7 @@ describe('browserAuth', () => {
     const response = await callback('access_token=garbage');
 
     expect(await response.text()).toContain('Something went wrong.');
-    expect(authorization).rejects.toThrow('Invalid JWT');
+    await expect(authorization).rejects.toThrow('Invalid JWT');
   });
 
   test('answers 404 on any other path and keeps waiting', async () => {
@@ -108,11 +108,11 @@ describe('browserAuth', () => {
     const response = await fetch('http://localhost:46221/elsewhere');
 
     expect(response.status).toBe(404);
-    expect(authorization).rejects.toThrow('Timed out waiting for browser authorization');
+    await expect(authorization).rejects.toThrow('Timed out waiting for browser authorization');
   });
 
   test('rejects when no callback arrives before the timeout', async () => {
-    expect(startBrowserAuthorization(STATE, 10)).rejects.toThrow('Timed out waiting for browser authorization');
+    await expect(startBrowserAuthorization(STATE, 10)).rejects.toThrow('Timed out waiting for browser authorization');
   });
 
   test('opens the browser and waits for the callback', async () => {
@@ -145,7 +145,7 @@ describe('browserAuth', () => {
 
       await callback('error=access_denied', openedState(openUrl));
 
-      expect(authorization).rejects.toThrow('access_denied');
+      await expect(authorization).rejects.toThrow('access_denied');
       expect(spinner).toHaveBeenLastCalledWith('browserAuth', 'error', 'Browser authorization failed. access_denied');
     } finally {
       openUrl.mockRestore();

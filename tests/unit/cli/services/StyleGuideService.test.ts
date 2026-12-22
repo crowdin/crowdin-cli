@@ -45,7 +45,7 @@ describe('StyleGuideService', () => {
         }),
       } as never);
 
-      expect(styleGuideService.list()).rejects.toThrow(new CliError('Failed to list style guides. forbidden'));
+      await expect(styleGuideService.list()).rejects.toThrow(new CliError('Failed to list style guides. forbidden'));
     });
   });
 
@@ -60,7 +60,7 @@ describe('StyleGuideService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.styleGuidesApi, 'getStyleGuide').mockRejectedValue(new Error('not found'));
 
-      expect(styleGuideService.get(42)).rejects.toThrow(new CliError('Failed to get style guide #42. not found'));
+      await expect(styleGuideService.get(42)).rejects.toThrow(new CliError('Failed to get style guide #42. not found'));
     });
   });
 
@@ -77,7 +77,7 @@ describe('StyleGuideService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.styleGuidesApi, 'createStyleGuide').mockRejectedValue(new Error('invalid'));
 
-      expect(styleGuideService.add(request)).rejects.toThrow(
+      await expect(styleGuideService.add(request)).rejects.toThrow(
         new CliError("Failed to add style guide 'Brand'. invalid"),
       );
     });
@@ -96,7 +96,7 @@ describe('StyleGuideService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.styleGuidesApi, 'editStyleGuide').mockRejectedValue(new Error('invalid'));
 
-      expect(styleGuideService.replaceFile(42, 52)).rejects.toThrow(
+      await expect(styleGuideService.replaceFile(42, 52)).rejects.toThrow(
         new CliError('Failed to update style guide #42. invalid'),
       );
     });
@@ -114,7 +114,9 @@ describe('StyleGuideService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.styleGuidesApi, 'deleteStyleGuide').mockRejectedValue(new Error('not found'));
 
-      expect(styleGuideService.delete(42)).rejects.toThrow(new CliError('Failed to delete style guide #42. not found'));
+      await expect(styleGuideService.delete(42)).rejects.toThrow(
+        new CliError('Failed to delete style guide #42. not found'),
+      );
     });
   });
 });

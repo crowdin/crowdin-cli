@@ -24,12 +24,12 @@ describe('CommentService', () => {
     ]);
   });
 
-  test('list maps an API error to its exit code', () => {
+  test('list maps an API error to its exit code', async () => {
     const apiClient = new Client({ token: 'a'.repeat(80) });
     spyOn(apiClient.stringCommentsApi, 'listStringComments').mockRejectedValue(
       new CrowdinError('Unauthorized', 401, {}),
     );
 
-    expect(new CommentService(apiClient, PROJECT_ID).list({})).rejects.toBeInstanceOf(AuthorizationError);
+    await expect(new CommentService(apiClient, PROJECT_ID).list({})).rejects.toBeInstanceOf(AuthorizationError);
   });
 });

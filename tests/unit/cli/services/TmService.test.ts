@@ -64,7 +64,7 @@ describe('TmService', () => {
         }),
       } as never);
 
-      expect(tmService.list()).rejects.toThrow(new CliError('Failed to list translation memories. forbidden'));
+      await expect(tmService.list()).rejects.toThrow(new CliError('Failed to list translation memories. forbidden'));
     });
   });
 
@@ -81,7 +81,7 @@ describe('TmService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationMemoryApi, 'getTm').mockRejectedValue(new Error('not found'));
 
-      expect(tmService.get(45)).rejects.toThrow(new CliError('Failed to get translation memory #45. not found'));
+      await expect(tmService.get(45)).rejects.toThrow(new CliError('Failed to get translation memory #45. not found'));
     });
   });
 
@@ -98,7 +98,7 @@ describe('TmService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationMemoryApi, 'addTm').mockRejectedValue(new Error('invalid'));
 
-      expect(tmService.add({ name: 'new tm', languageId: 'uk' })).rejects.toThrow(
+      await expect(tmService.add({ name: 'new tm', languageId: 'uk' })).rejects.toThrow(
         new CliError("Failed to add translation memory 'new tm'. invalid"),
       );
     });
@@ -151,13 +151,13 @@ describe('TmService', () => {
         data: { identifier: 'export-id', status: 'failed' },
       } as never);
 
-      expect(tmService.export(42)).rejects.toThrow(new CliError('The build has failed'));
+      await expect(tmService.export(42)).rejects.toThrow(new CliError('The build has failed'));
     });
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationMemoryApi, 'exportTm').mockRejectedValue(new Error('boom'));
 
-      expect(tmService.export(42)).rejects.toThrow(new CliError('Failed to build the translation memory. boom'));
+      await expect(tmService.export(42)).rejects.toThrow(new CliError('Failed to build the translation memory. boom'));
     });
   });
 
@@ -176,7 +176,7 @@ describe('TmService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationMemoryApi, 'downloadTm').mockRejectedValue(new Error('expired'));
 
-      expect(tmService.getDownloadUrl(42, 'export-id')).rejects.toThrow(
+      await expect(tmService.getDownloadUrl(42, 'export-id')).rejects.toThrow(
         new CliError('Failed to download translation memory. expired'),
       );
     });
@@ -217,13 +217,13 @@ describe('TmService', () => {
         data: { identifier: 'import-id', status: 'failed' },
       } as never);
 
-      expect(tmService.import(42, { storageId: 52 })).rejects.toThrow(new CliError('The import has failed'));
+      await expect(tmService.import(42, { storageId: 52 })).rejects.toThrow(new CliError('The import has failed'));
     });
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationMemoryApi, 'importTm').mockRejectedValue(new Error('invalid storage'));
 
-      expect(tmService.import(42, { storageId: 52 })).rejects.toThrow(
+      await expect(tmService.import(42, { storageId: 52 })).rejects.toThrow(
         new CliError('Failed to import translation memory. invalid storage'),
       );
     });

@@ -208,7 +208,9 @@ describe('createGetConfig', () => {
   });
 
   test('throws NotFoundError when the identity file is missing', async () => {
-    expect(getConfig()(makeCommand({ identity: join(tempDir, 'nope.yml') }))).rejects.toBeInstanceOf(NotFoundError);
+    await expect(getConfig()(makeCommand({ identity: join(tempDir, 'nope.yml') }))).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
   });
 
   test('--source and --translation build a single-file override', async () => {
@@ -239,19 +241,21 @@ describe('createGetConfig', () => {
   });
 
   test('throws when only one of --source/--translation is given', async () => {
-    expect(getConfig()(makeCommand({ source: '/only/*.md' }, ['source']))).rejects.toBeInstanceOf(
+    await expect(getConfig()(makeCommand({ source: '/only/*.md' }, ['source']))).rejects.toBeInstanceOf(
       InvalidConfigurationError,
     );
   });
 
   test('throws when --dest is given without --source and --translation', async () => {
-    expect(getConfig()(makeCommand({ dest: '/dest' }, ['source']))).rejects.toBeInstanceOf(InvalidConfigurationError);
+    await expect(getConfig()(makeCommand({ dest: '/dest' }, ['source']))).rejects.toBeInstanceOf(
+      InvalidConfigurationError,
+    );
   });
 
   test('rejects an invalid merged config with an InvalidConfigurationError', async () => {
     // A base_url override off the crowdin.com host fails ConfigSchema; assembleConfig must
     // surface it as an InvalidConfigurationError (exit 2).
-    expect(getConfig()(makeCommand({ baseUrl: 'https://evil.example.com' }))).rejects.toBeInstanceOf(
+    await expect(getConfig()(makeCommand({ baseUrl: 'https://evil.example.com' }))).rejects.toBeInstanceOf(
       InvalidConfigurationError,
     );
   });
@@ -373,7 +377,7 @@ describe('createGetConfig', () => {
 
     const promise = getConfig()(makeCommand({}));
 
-    expect(promise).rejects.toThrow(/The base path .*nope' was not found/);
+    await expect(promise).rejects.toThrow(/The base path .*nope' was not found/);
   });
 
   test('reports a base_path that is a file, not a directory', async () => {
@@ -382,7 +386,7 @@ describe('createGetConfig', () => {
 
     const promise = getConfig()(makeCommand({}));
 
-    expect(promise).rejects.toThrow(/should be a directory/);
+    await expect(promise).rejects.toThrow(/should be a directory/);
   });
 
   // Every config problem is collected into one error instead of failing on the first,
@@ -392,7 +396,7 @@ describe('createGetConfig', () => {
 
     const promise = getConfig()(makeCommand({}, ['projectId']));
 
-    expect(promise).rejects.toThrow(
+    await expect(promise).rejects.toThrow(
       /Configuration file is invalid[\s\S]*was not found[\s\S]*Required option 'project_id' is missing/,
     );
   });
@@ -410,7 +414,6 @@ describe('createGetConfig', () => {
 
   test('resolves the default base_path (.) to the config file directory', async () => {
     const config = await getConfig()(makeCommand({}));
-
     expect(config.basePath).toBe(tempDir);
   });
 
@@ -477,7 +480,7 @@ describe('createGetConfig', () => {
       ].join('\n'),
     );
 
-    expect(getConfig()(makeCommand({}))).rejects.toBeInstanceOf(InvalidConfigurationError);
+    await expect(getConfig()(makeCommand({}))).rejects.toBeInstanceOf(InvalidConfigurationError);
   });
 
   test('rejects a file that sets both skip_untranslated_strings and skip_untranslated_files', async () => {
@@ -495,7 +498,7 @@ describe('createGetConfig', () => {
       ].join('\n'),
     );
 
-    expect(getConfig()(makeCommand({}))).rejects.toThrow(
+    await expect(getConfig()(makeCommand({}))).rejects.toThrow(
       'You cannot skip strings and files at the same time. Please use one of these parameters instead.',
     );
   });

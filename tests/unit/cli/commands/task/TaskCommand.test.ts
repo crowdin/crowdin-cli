@@ -86,7 +86,7 @@ describe('TaskCommand', () => {
       const cmd = createTaskCommand();
       const commandContext = createCommandContext({ ...globalOptions, status: 'unknown' });
 
-      expect(cmd.listAction(commandContext)).rejects.toThrow(new CliError("Unsupported status: 'unknown'"));
+      await expect(cmd.listAction(commandContext)).rejects.toThrow(new CliError("Unsupported status: 'unknown'"));
     });
 
     test('serializes the tasks themselves in structured formats', async () => {
@@ -185,14 +185,14 @@ describe('TaskCommand', () => {
       const cmd = createTaskCommand();
       const commandContext = createCommandContext({ ...globalOptions, language: 'fr', file: ['a'] }, []);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Task title can not be empty'));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Task title can not be empty'));
     });
 
     test('validates required language', async () => {
       const cmd = createTaskCommand();
       const commandContext = createCommandContext({ ...globalOptions, file: ['a'] }, ['Title']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError('Language can not be empty. (e.g. es-ES, en-US)'),
       );
     });
@@ -201,7 +201,7 @@ describe('TaskCommand', () => {
       const cmd = createTaskCommand();
       const commandContext = createCommandContext({ ...globalOptions, language: 'fr' }, ['Title']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--file' value can not be empty"));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--file' value can not be empty"));
     });
 
     test('requires task type for non-enterprise', async () => {
@@ -210,7 +210,7 @@ describe('TaskCommand', () => {
         'Title',
       ]);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError('Task type can not be empty. Possible values: translate, proofread'),
       );
     });
@@ -222,7 +222,7 @@ describe('TaskCommand', () => {
         'Title',
       ]);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Workflow step id can not be empty'));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Workflow step id can not be empty'));
     });
 
     test('rejects incompatible translate/pre-translated-only option pair', async () => {
@@ -238,7 +238,7 @@ describe('TaskCommand', () => {
         ['Title'],
       );
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError("The '--include-pre-translated-strings-only' option can't be used with the 'translate' task type"),
       );
     });
@@ -266,7 +266,7 @@ describe('TaskCommand', () => {
       const warningSpy = spyOn(textOutput, 'warning');
       fileService.resolveFileIds.mockResolvedValue({ fileIds: [], missingPaths: ['missing.yml'] });
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError('No valid file specified for the task. At least one valid file is required'),
       );
       expect(warningSpy).toHaveBeenCalledWith("Project doesn't contain the 'missing.yml' file");

@@ -438,7 +438,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions, parserVersion: 2 }, [localFilePath]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
       new CliError("'--type' is required for '--parser-version' option"),
     );
   });
@@ -448,7 +448,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions }, [join(tempDir, 'nope.json')]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/not found/);
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/not found/);
   });
 
   test('rejects a directory as the upload file', async () => {
@@ -456,7 +456,9 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions }, [tempDir]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(new CliError('The specified file is a directory'));
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
+      new CliError('The specified file is a directory'),
+    );
   });
 
   test('updates an existing file instead of creating it', async () => {
@@ -709,7 +711,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions, dest: 'strings.csv' }, [localFilePath]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
       new CliError('Branch is required for string-based projects'),
     );
   });
@@ -728,7 +730,7 @@ describe('FileCommand', () => {
       localFilePath,
     ]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/only available for file-based projects/);
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/only available for file-based projects/);
   });
 
   test('imports translations for a source file when --language is set', async () => {
@@ -825,7 +827,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions, xliff: true }, [localFilePath]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/required for offline translation file/);
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/required for offline translation file/);
   });
 
   test('rejects --dest together with --xliff', async () => {
@@ -838,7 +840,9 @@ describe('FileCommand', () => {
       localFilePath,
     ]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/can not be used for offline translation file/);
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(
+      /can not be used for offline translation file/,
+    );
   });
 
   test('rejects a language missing from the project', async () => {
@@ -853,7 +857,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions, language: 'uk', dest: 'main.json' }, [localFilePath]);
 
-    expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/doesn't exist in the project/);
+    await expect(fileCommand.uploadAction(commandContext)).rejects.toThrow(/doesn't exist in the project/);
   });
 
   test('downloads file into destination directory', async () => {
@@ -1028,7 +1032,7 @@ describe('FileCommand', () => {
 
     commandContext = createCommandContext({ ...globalOptions, language: 'uk' }, ['main.json']);
 
-    expect(fileCommand.downloadAction(commandContext)).rejects.toThrow(/doesn't exist in the project/);
+    await expect(fileCommand.downloadAction(commandContext)).rejects.toThrow(/doesn't exist in the project/);
   });
 
   test('skips translation download for a string-based project', async () => {

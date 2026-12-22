@@ -57,7 +57,7 @@ describe('UploadStatus', () => {
 
     await Bun.sleep(5);
 
-    expect(
+    await expect(
       status.track('broken.json', async () => {
         throw new Error('nope');
       })(),

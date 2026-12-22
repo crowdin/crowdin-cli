@@ -465,7 +465,7 @@ describe('InitCommand', () => {
       }),
     } as Command;
 
-    expect(command.defaultAction(commandContext)).rejects.toThrow('base_url must be a Crowdin URL');
+    await expect(command.defaultAction(commandContext)).rejects.toThrow('base_url must be a Crowdin URL');
     expect(await Bun.file(join(tempDir, destination)).exists()).toBe(false);
   });
 
@@ -551,7 +551,9 @@ describe('InitCommand', () => {
     };
 
     // @ts-expect-error - exercising the private promptForVerifiedToken
-    expect(command.promptForVerifiedToken('https://api.crowdin.com', output)).rejects.toThrow('Rate limit exceeded');
+    await expect(command.promptForVerifiedToken('https://api.crowdin.com', output)).rejects.toThrow(
+      'Rate limit exceeded',
+    );
     expect(tokenCall).toBe(1);
   });
 
@@ -566,7 +568,7 @@ describe('InitCommand', () => {
     // @ts-expect-error - exercising the private selectProject with a stub client
     const promise = command.selectProject(apiClient, { ...globalOptions }, createOutput(globalOptions));
 
-    expect(promise).rejects.toThrow('No projects with manager access found');
+    await expect(promise).rejects.toThrow('No projects with manager access found');
   });
 
   test('reports the authorized user on the spinner', async () => {
@@ -597,7 +599,7 @@ describe('InitCommand', () => {
     };
 
     // @ts-expect-error - exercising the private getAuthorizedUser with a stub client
-    expect(command.getAuthorizedUser(apiClient, output)).rejects.toBeInstanceOf(AuthorizationError);
+    await expect(command.getAuthorizedUser(apiClient, output)).rejects.toBeInstanceOf(AuthorizationError);
     expect(spinner).toHaveBeenCalledWith('authorization', 'error', "Couldn't authorize. Check your 'api_token'");
   });
 });

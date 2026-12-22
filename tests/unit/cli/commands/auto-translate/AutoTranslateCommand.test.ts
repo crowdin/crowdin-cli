@@ -282,7 +282,7 @@ describe('AutoTranslateCommand', () => {
     spyOn(translationService, 'getMtSupportedLanguageIds').mockResolvedValue(['ja']);
     const preTranslate = spyOn(translationService, 'preTranslate').mockResolvedValue(finishedStatus as never);
 
-    expect(command.defaultAction(commandContext)).rejects.toThrow(
+    await expect(command.defaultAction(commandContext)).rejects.toThrow(
       "The specified MT engine doesn't support any of the project target languages from 'de'",
     );
     expect(preTranslate).not.toHaveBeenCalled();
@@ -298,7 +298,7 @@ describe('AutoTranslateCommand', () => {
     );
     const preTranslate = spyOn(translationService, 'preTranslate').mockResolvedValue(finishedStatus as never);
 
-    expect(command.defaultAction(commandContext)).rejects.toMatchObject({ exitCode: 103, reported: true });
+    await expect(command.defaultAction(commandContext)).rejects.toMatchObject({ exitCode: 103, reported: true });
     expect(preTranslate).not.toHaveBeenCalled();
   });
 
@@ -337,7 +337,7 @@ describe('AutoTranslateCommand', () => {
     spyOn(translationService, 'getMtSupportedLanguageIds').mockResolvedValue(['ua']);
     const preTranslate = spyOn(translationService, 'preTranslate').mockResolvedValue(finishedStatus as never);
 
-    expect(command.defaultAction(commandContext)).rejects.toThrow(
+    await expect(command.defaultAction(commandContext)).rejects.toThrow(
       "No target languages left to auto-translate after '--exclude-language'",
     );
     expect(preTranslate).not.toHaveBeenCalled();
@@ -557,7 +557,7 @@ describe('AutoTranslateCommand', () => {
         excludeLanguage: ['en'],
       });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("The '--language' and '--exclude-language' options can't be used simultaneously"),
       );
     });
@@ -566,7 +566,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions, method: 'mt' });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Machine Translation should be used with the '--engine-id' parameter"),
       );
     });
@@ -580,7 +580,7 @@ describe('AutoTranslateCommand', () => {
         translateWithPerfectMatchOnly: true,
       });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("'--translate-with-perfect-match-only' only works with the TM auto-translation method"),
       );
     });
@@ -589,7 +589,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions, method: 'ai' });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError(
           "AI should be used with the '--ai-prompt' parameter. Run 'crowdin ai-prompt list --action pre_translate --assigned' to find one",
         ),
@@ -600,7 +600,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Missing required option '--method'. Supported values: mt, tm, ai"),
       );
     });
@@ -609,7 +609,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions, method: 'invalid' });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Invalid value for '--method'. Supported values: mt, tm, ai"),
       );
     });
@@ -618,7 +618,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions, method: 'tm', autoApproveOption: 'wrong' });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError(
           "Wrong '--auto-approve-option' parameter. Supported values: all, except-auto-substituted, perfect-match-only, none",
         ),
@@ -629,7 +629,7 @@ describe('AutoTranslateCommand', () => {
       const command = createCommand();
       commandContext = createCommandContext({ ...globalOptions, method: 'tm', replaceTranslationsOption: 'wrong' });
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Wrong '--replace-translations-option' parameter. Supported values: none, auto-translated, all"),
       );
     });
@@ -640,7 +640,7 @@ describe('AutoTranslateCommand', () => {
 
       spyOn(projectService, 'loadProject').mockResolvedValue(filesBasedProject as never);
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Language(s) 'xx' doesn't exist in the project. Try specifying another language code(s)"),
       );
     });
@@ -651,7 +651,7 @@ describe('AutoTranslateCommand', () => {
 
       spyOn(projectService, 'loadProject').mockResolvedValue(stringsBasedProject as never);
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError('File management is not available for string-based projects'),
       );
     });
@@ -662,7 +662,7 @@ describe('AutoTranslateCommand', () => {
 
       spyOn(projectService, 'loadProject').mockResolvedValue(stringsBasedProject as never);
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError('Branch is required for string-based projects'),
       );
     });
@@ -674,7 +674,7 @@ describe('AutoTranslateCommand', () => {
       spyOn(projectService, 'loadProject').mockResolvedValue(filesBasedProject as never);
       spyOn(branchService, 'getBranch').mockResolvedValue(undefined as never);
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Project doesn't contain the 'missing' branch"),
       );
     });
@@ -687,7 +687,7 @@ describe('AutoTranslateCommand', () => {
       spyOn(branchService, 'getBranch').mockResolvedValue({ id: 81, name: 'main' } as never);
       spyOn(fileService, 'loadIndex').mockResolvedValue(new ProjectFileIndex(projectFiles as never));
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Project doesn't contain the '/missing.po' file"),
       );
     });
@@ -700,7 +700,7 @@ describe('AutoTranslateCommand', () => {
       spyOn(branchService, 'getBranch').mockResolvedValue({ id: 81, name: 'main' } as never);
       spyOn(fileService, 'loadIndex').mockResolvedValue(new ProjectFileIndex([] as never));
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError("Couldn't find any files to Auto-Translate in the current project"),
       );
     });
@@ -739,7 +739,7 @@ describe('AutoTranslateCommand', () => {
         new CliError('Failed to auto-translate the project. Please contact our support team for help'),
       );
 
-      expect(command.defaultAction(commandContext)).rejects.toThrow(
+      await expect(command.defaultAction(commandContext)).rejects.toThrow(
         new CliError('Failed to auto-translate the project. Please contact our support team for help'),
       );
     });

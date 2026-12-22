@@ -87,7 +87,7 @@ describe('FileService', () => {
 
     test('throws CliError when API fails', async () => {
       spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockRejectedValue(new Error('fail'));
-      expect(fileService.loadIndex()).rejects.toThrow(CliError);
+      await expect(fileService.loadIndex()).rejects.toThrow(CliError);
     });
   });
 
@@ -256,12 +256,12 @@ describe('FileService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'updateOrRestoreFile').mockRejectedValue(new Error('conflict'));
-      expect(fileService.updateProjectFile(10, 99, 'local.md')).rejects.toThrow(CliError);
+      await expect(fileService.updateProjectFile(10, 99, 'local.md')).rejects.toThrow(CliError);
     });
 
     test('throws FileInUpdateError on a 409 conflict', async () => {
       spyOn(apiClient.sourceFilesApi, 'updateOrRestoreFile').mockRejectedValue(new CrowdinError('Conflict', 409, {}));
-      expect(fileService.updateProjectFile(10, 99, 'local.md')).rejects.toBeInstanceOf(FileInUpdateError);
+      await expect(fileService.updateProjectFile(10, 99, 'local.md')).rejects.toBeInstanceOf(FileInUpdateError);
     });
   });
 
@@ -276,7 +276,7 @@ describe('FileService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'deleteFile').mockRejectedValue(new Error('not found'));
-      expect(fileService.deleteProjectFile(99, '/gone.md')).rejects.toThrow(CliError);
+      await expect(fileService.deleteProjectFile(99, '/gone.md')).rejects.toThrow(CliError);
     });
   });
 
@@ -306,13 +306,15 @@ describe('FileService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'createFile').mockRejectedValue(new Error('conflict'));
 
-      expect(fileService.createProjectFile({ storageId: 1, name: 'app.json' })).rejects.toThrow(CliError);
+      await expect(fileService.createProjectFile({ storageId: 1, name: 'app.json' })).rejects.toThrow(CliError);
     });
 
     test('throws FileExistsError when the API reports a name collision', async () => {
       spyOn(apiClient.sourceFilesApi, 'createFile').mockRejectedValue(new CrowdinError('Name must be unique', 400, {}));
 
-      expect(fileService.createProjectFile({ storageId: 1, name: 'app.json' })).rejects.toBeInstanceOf(FileExistsError);
+      await expect(fileService.createProjectFile({ storageId: 1, name: 'app.json' })).rejects.toBeInstanceOf(
+        FileExistsError,
+      );
     });
   });
 
@@ -339,7 +341,7 @@ describe('FileService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'downloadFile').mockRejectedValue(new Error('forbidden'));
-      expect(fileService.getSourceFileDownloadUrl(99)).rejects.toThrow(CliError);
+      await expect(fileService.getSourceFileDownloadUrl(99)).rejects.toThrow(CliError);
     });
   });
 
@@ -379,12 +381,12 @@ describe('FileService', () => {
       } as never);
       spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
-      expect(fileService.buildReviewedSources()).rejects.toThrow(new CliError('Reviewed sources build failed'));
+      await expect(fileService.buildReviewedSources()).rejects.toThrow(new CliError('Reviewed sources build failed'));
     });
 
     test('wraps API error from buildReviewedSourceFiles as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'buildReviewedSourceFiles').mockRejectedValue(new Error('server error'));
-      expect(fileService.buildReviewedSources()).rejects.toThrow(CliError);
+      await expect(fileService.buildReviewedSources()).rejects.toThrow(CliError);
     });
   });
 
@@ -411,7 +413,7 @@ describe('FileService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'downloadReviewedSourceFiles').mockRejectedValue(new Error('gone'));
-      expect(fileService.getReviewedSourcesDownloadUrl(55)).rejects.toThrow(CliError);
+      await expect(fileService.getReviewedSourcesDownloadUrl(55)).rejects.toThrow(CliError);
     });
   });
 });

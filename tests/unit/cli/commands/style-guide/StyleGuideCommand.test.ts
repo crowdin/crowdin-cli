@@ -151,7 +151,7 @@ describe('StyleGuideCommand', () => {
     test('fails when --assigned has no project id to filter by', async () => {
       configuredProjectId = undefined;
 
-      expect(createStyleGuideCommand().listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
+      await expect(createStyleGuideCommand().listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
         "Required option 'project_id' is missing",
       );
     });
@@ -227,7 +227,7 @@ describe('StyleGuideCommand', () => {
     });
 
     test('requires a numeric id', async () => {
-      expect(createStyleGuideCommand().downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
+      await expect(createStyleGuideCommand().downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
         new ValidationError('Style guide id must be numeric'),
       );
       expect(styleGuideService.get).not.toHaveBeenCalled();
@@ -279,13 +279,13 @@ describe('StyleGuideCommand', () => {
       await writeFile(text, 'x');
       const command = createStyleGuideCommand();
 
-      expect(command.uploadAction(createCommandContext({}, [join(tempDir, 'nope.md')]))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({}, [join(tempDir, 'nope.md')]))).rejects.toThrow(
         new CliError(`File '${join(tempDir, 'nope.md')}' not found`),
       );
-      expect(command.uploadAction(createCommandContext({}, [directory]))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({}, [directory]))).rejects.toThrow(
         new CliError('The specified file is a directory'),
       );
-      expect(command.uploadAction(createCommandContext({}, [text]))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({}, [text]))).rejects.toThrow(
         new CliError('Supported formats: md, pdf, docx, xlsx'),
       );
       expect(storageService.addStorage).not.toHaveBeenCalled();
@@ -303,7 +303,7 @@ describe('StyleGuideCommand', () => {
     });
 
     test('requires a numeric id', async () => {
-      expect(createStyleGuideCommand().deleteAction(createCommandContext({}, ['abc']))).rejects.toThrow(
+      await expect(createStyleGuideCommand().deleteAction(createCommandContext({}, ['abc']))).rejects.toThrow(
         new ValidationError('Style guide id must be numeric'),
       );
       expect(styleGuideService.delete).not.toHaveBeenCalled();

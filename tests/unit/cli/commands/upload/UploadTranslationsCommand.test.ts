@@ -298,7 +298,7 @@ describe('UploadTranslationsCommand', () => {
       translationService,
     });
 
-    expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
+    await expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
       'Current execution finished with errors',
     );
     expect(output.error).toHaveBeenCalledWith(
@@ -612,7 +612,7 @@ describe('UploadTranslationsCommand', () => {
     const output = createOutputMock();
     const command = createUploadCommand(tempDir, output, { projectService, storageService });
 
-    expect(command.uploadTranslationsAction(commandContext({ language: 'fr' }))).rejects.toThrow(
+    await expect(command.uploadTranslationsAction(commandContext({ language: 'fr' }))).rejects.toThrow(
       "Language 'fr' does not exist in the project",
     );
   });
@@ -672,7 +672,7 @@ describe('UploadTranslationsCommand', () => {
     const output = createOutputMock();
     const command = createUploadCommand(tempDir, output, { projectService, storageService });
 
-    expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
+    await expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
       'A branch is required to upload translations for a strings-based project',
     );
   });
@@ -729,7 +729,7 @@ describe('UploadTranslationsCommand', () => {
       translationService,
     });
 
-    expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
+    await expect(command.uploadTranslationsAction(commandContext({}))).rejects.toThrow(
       'Current execution finished with errors',
     );
     expect(translationService.importProjectTranslation).not.toHaveBeenCalled();

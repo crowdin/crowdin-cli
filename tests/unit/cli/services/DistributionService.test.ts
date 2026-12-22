@@ -70,7 +70,7 @@ describe('DistributionService', () => {
         data: { status: 'failed', progress: 0 },
       } as never);
 
-      expect(distributionService.releaseDistribution('hash-1')).rejects.toThrow(
+      await expect(distributionService.releaseDistribution('hash-1')).rejects.toThrow(
         new CliError('Distribution release failed'),
       );
     });
@@ -78,7 +78,7 @@ describe('DistributionService', () => {
     test('wraps a start error as CliError', async () => {
       spyOn(apiClient.distributionsApi, 'createDistributionRelease').mockRejectedValue(new Error('boom'));
 
-      expect(distributionService.releaseDistribution('hash-1')).rejects.toThrow(CliError);
+      await expect(distributionService.releaseDistribution('hash-1')).rejects.toThrow(CliError);
     });
   });
 

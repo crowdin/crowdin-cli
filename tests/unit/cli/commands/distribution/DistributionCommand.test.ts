@@ -159,7 +159,7 @@ describe('DistributionCommand', () => {
     const distributionCommand = createDistributionCommand();
     const commandContext = createCommandContext(globalOptions, ['CDN']);
 
-    expect(distributionCommand.addAction(commandContext)).rejects.toThrow(
+    await expect(distributionCommand.addAction(commandContext)).rejects.toThrow(
       new CliError('Bundle IDs are required. Use --bundle-id <id> (can be specified multiple times)'),
     );
   });
@@ -168,7 +168,7 @@ describe('DistributionCommand', () => {
     const distributionCommand = createDistributionCommand();
     const commandContext = createCommandContext(globalOptions, ['hash-1']);
 
-    expect(distributionCommand.editAction(commandContext)).rejects.toThrow(
+    await expect(distributionCommand.editAction(commandContext)).rejects.toThrow(
       new CliError('Specify the parameters to edit the distribution'),
     );
   });
@@ -215,7 +215,7 @@ describe('DistributionCommand', () => {
 
     distributionService.releaseDistribution.mockRejectedValue(new CliError('Distribution release failed'));
 
-    expect(distributionCommand.releaseAction(commandContext)).rejects.toThrow(
+    await expect(distributionCommand.releaseAction(commandContext)).rejects.toThrow(
       new CliError('Distribution release failed'),
     );
   });
