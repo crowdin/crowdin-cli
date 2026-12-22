@@ -251,6 +251,22 @@ export class TranslationService {
     }
   }
 
+  async listFinishedBuildsSince(since: number, branchId?: number): Promise<TranslationsModel.Build[]> {
+    try {
+      const response = await this.apiClient.translationsApi
+        .withFetchAll()
+        .listProjectBuilds(this.projectId, { branchId });
+
+      // A change during a build may not be in its archive, so compare creation, not completion.
+      return response.data
+        .map(({ data }) => data)
+        .filter((build) => build.status === 'finished' && Date.parse(build.createdAt ?? '') >= since)
+        .sort((a, b) => Date.parse(b.createdAt ?? '') - Date.parse(a.createdAt ?? '') || b.id - a.id);
+    } catch (error) {
+      throw toCliError(error, 'Failed to list project builds');
+    }
+  }
+
   async buildProjectTranslations(
     request?: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest,
   ): Promise<TranslationsModel.Build> {

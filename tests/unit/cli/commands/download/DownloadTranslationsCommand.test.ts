@@ -626,6 +626,73 @@ describe('DownloadTranslationsCommand', () => {
       respondWithZip(entries);
     };
 
+    test('rejects --build-since without a time zone before contacting Crowdin', async () => {
+      const context = createCommandContext({ ...globalOptions, buildSince: '2026-01-01T10:00:00' });
+      await expect(createDownloadCommand().translationsAction(context)).rejects.toThrow('--build-since');
+    });
+
+    test.each(['2026-01-01T10:00:00+01:00', '2026-01-01T08:00:00Z'])(
+      'reuses the newest compatible build for --build-since=%s',
+      async (buildSince) => {
+        await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
+        mockBuildAndDownload([language('fr', 'fr-FR')]);
+        mockZipEntries([{ entryName: 'resources/fr-FR/messages.json', content: 'from build' }]);
+        const attributes = { branchId: null, directoryId: null, targetLanguageIds: ['fr'], exportApprovedOnly: true };
+        const build = { status: 'finished', createdAt: '2026-01-01T09:00:00Z', attributes };
+        const newer = { ...build, createdAt: '2026-01-01T10:00:00Z' };
+        const listProjectBuilds = mock(async () => ({
+          data: [
+            { data: { ...build, id: 7, createdAt: '2026-01-01T08:30:00Z' } },
+            { data: { ...build, id: 1 } },
+            { data: { ...newer, id: 2, status: 'failed' } },
+            { data: { ...newer, id: 3, attributes: { ...attributes, branchId: 5 } } },
+            { data: { ...newer, id: 4, attributes: { ...attributes, targetLanguageIds: ['de'] } } },
+            { data: { ...newer, id: 5, attributes: { ...attributes, exportApprovedOnly: false } } },
+            { data: { ...newer, id: 6, attributes: { ...attributes, pseudo: true } } },
+          ],
+        }));
+        spyOn(apiClient.translationsApi, 'withFetchAll').mockReturnValue({ listProjectBuilds } as never);
+        const context = createCommandContext({
+          ...globalOptions,
+          buildSince,
+          language: ['fr'],
+          exportOnlyApproved: true,
+        });
+
+        await createDownloadCommand().translationsAction(context);
+
+        expect(apiClient.translationsApi.buildProject).not.toHaveBeenCalled();
+        expect(translationService.getTranslationDownloadUrl).toHaveBeenCalledWith(1);
+        expect(await Bun.file(join(tempDir, 'resources/fr-FR/messages.json')).text()).toBe('from build');
+      },
+    );
+
+    test('builds normally if the previous build started before --build-since but finished after it', async () => {
+      await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
+      mockBuildAndDownload([language('fr', 'fr-FR')]);
+      mockZipEntries([{ entryName: 'resources/fr-FR/messages.json', content: 'fresh' }]);
+      const listProjectBuilds = mock(async () => ({
+        data: [
+          {
+            data: {
+              id: 1,
+              status: 'finished',
+              createdAt: '2026-01-01T09:59:59Z',
+              finishedAt: '2026-01-01T10:00:01Z',
+              attributes: { branchId: null, directoryId: null, targetLanguageIds: ['fr'] },
+            },
+          },
+        ],
+      }));
+      spyOn(apiClient.translationsApi, 'withFetchAll').mockReturnValue({ listProjectBuilds } as never);
+      const context = createCommandContext({ ...globalOptions, buildSince: '2026-01-01T10:00:00Z', language: ['fr'] });
+
+      await createDownloadCommand().translationsAction(context);
+
+      expect(listProjectBuilds).toHaveBeenCalledTimes(1);
+      expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, { targetLanguageIds: ['fr'] });
+    });
+
     test('maps archive entries to config translation paths', async () => {
       await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
       mockBuildAndDownload([language('fr', 'fr-FR')]);

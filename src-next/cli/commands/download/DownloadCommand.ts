@@ -13,6 +13,7 @@ import DownloadSourcesCommand from './DownloadSourcesCommand.ts';
 import DownloadTranslationsCommand from './DownloadTranslationsCommand.ts';
 import {
   all,
+  buildSince,
   excludeLanguage,
   exportOnlyApproved,
   ignoreMatch,
@@ -59,6 +60,7 @@ export default class DownloadCommand {
   getDefinition(): CommandDef {
     const translationsOptions = [
       branch,
+      buildSince,
       language,
       excludeLanguage,
       pseudo,

@@ -7,6 +7,14 @@ export const all: OptionDef = {
   description: 'Download files even if local sources are missing',
 };
 
+export const buildSince: OptionDef = {
+  name: 'build-since',
+  type: 'string',
+  description:
+    'Reuse the latest matching build created at or after this ISO 8601 timestamp (e.g. 2026-01-01T00:00:00Z)',
+  conflicts: ['pseudo'],
+};
+
 export const excludeLanguage: OptionDef = {
   name: 'exclude-language',
   short: 'e',
