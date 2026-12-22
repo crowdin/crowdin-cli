@@ -8,6 +8,7 @@ import type {
 } from '@crowdin/crowdin-api-client';
 import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
+import { z } from 'zod';
 import { printDryRunPaths } from '@/cli/commands/common/dryRunPaths.ts';
 import { reportNoManagerAccess } from '@/cli/commands/common/managerAccess.ts';
 import { pathView } from '@/cli/commands/common/views.ts';
@@ -36,6 +37,7 @@ import { type DownloadedFile, downloadedFileView } from './views.ts';
 
 interface TranslationsOptions extends GlobalOptions {
   branch?: string;
+  buildSince?: string;
   language?: string[];
   excludeLanguage?: string[];
   pseudo?: boolean;
@@ -67,6 +69,32 @@ interface ExportGroup {
   files: Config['files'];
   request: TranslationsModel.BuildRequest;
   pseudo?: TranslationsModel.PseudoBuildRequest;
+  build?: TranslationsModel.Build;
+}
+
+function findMatchingBuild(
+  builds: TranslationsModel.Build[],
+  request: TranslationsModel.BuildRequest,
+  project: ProjectsGroupsModel.ProjectSettings,
+  enterprise: boolean,
+) {
+  // Requests omit options inherited from the project. Builds report their effective values.
+  const expected = { ...project, ...request };
+  const languages = new Set(expected.targetLanguageIds);
+  return builds.find(
+    ({ attributes: attrs }) =>
+      attrs?.directoryId === null &&
+      !attrs.pseudo &&
+      attrs.branchId === (request.branchId ?? null) &&
+      attrs.targetLanguageIds?.length === languages.size &&
+      attrs.targetLanguageIds.every((id) => languages.has(id)) &&
+      attrs.skipUntranslatedStrings === expected.skipUntranslatedStrings &&
+      attrs.skipUntranslatedFiles === expected.skipUntranslatedFiles &&
+      (enterprise
+        ? attrs.exportWithMinApprovalsCount === expected.exportWithMinApprovalsCount &&
+          attrs.exportStringsThatPassedWorkflow === expected.exportStringsThatPassedWorkflow
+        : attrs.exportApprovedOnly === expected.exportApprovedOnly),
+  );
 }
 
 // What every build of one translations download shares.
@@ -97,6 +125,10 @@ export default class DownloadTranslationsCommand {
 
   action = async (command: Command) => {
     const options = command.optsWithGlobals() as TranslationsOptions;
+    if (options.buildSince !== undefined && !z.iso.datetime({ offset: true }).safeParse(options.buildSince).success) {
+      throw new CliError('--build-since requires an ISO 8601 timestamp with a time zone, e.g. 2026-01-01T00:00:00Z');
+    }
+
     const config = await this.getConfig(command);
     const output = this.getOutput(command);
     const projectService = await this.getProjectService(command);
@@ -142,8 +174,6 @@ export default class DownloadTranslationsCommand {
       return;
     }
 
-    output.info(this.buildingMessage(options, resolvedLanguageIds));
-
     const isOrganization = projectService.isEnterprise();
     const buildGroups = this.buildExportGroups(
       config,
@@ -153,6 +183,16 @@ export default class DownloadTranslationsCommand {
       isOrganization,
       output,
     );
+    if (options.buildSince !== undefined && !options.pseudo) {
+      const builds = await translationService.listFinishedBuildsSince(Date.parse(options.buildSince), branch?.id);
+      for (const group of buildGroups) {
+        group.build = findMatchingBuild(builds, group.request, project, isOrganization);
+      }
+    }
+    if (buildGroups.some((group) => !group.build)) {
+      output.info(this.buildingMessage(options, resolvedLanguageIds));
+    }
+
     const projectSkipUntranslatedFiles =
       'skipUntranslatedFiles' in project ? Boolean(project.skipUntranslatedFiles) : false;
     const skipUntranslatedFilesUsed = buildGroups.some(
@@ -274,7 +314,10 @@ export default class DownloadTranslationsCommand {
 
   private async downloadBuild(run: TranslationsRun, group: ExportGroup, archiveName: string): Promise<void> {
     const { options, config, output, translationService } = run;
-    const build = await translationService.buildProjectTranslations(group.pseudo ?? group.request);
+    if (group.build) {
+      output.info(`Reusing translation build #${group.build.id}`);
+    }
+    const build = group.build ?? (await translationService.buildProjectTranslations(group.pseudo ?? group.request));
     const downloadUrl = await translationService.getTranslationDownloadUrl(build.id);
 
     await withDownloadedArchive(downloadUrl, 'crowdin-translations-', output, async (archivePath) => {

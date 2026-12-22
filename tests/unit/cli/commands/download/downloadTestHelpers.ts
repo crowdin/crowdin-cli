@@ -56,6 +56,7 @@ export const globalOptions: GlobalOptions = {
 
 type DownloadTestOptions = GlobalOptions & {
   branch?: string;
+  buildSince?: string;
   language?: string[];
   excludeLanguage?: string[];
   pseudo?: boolean;
