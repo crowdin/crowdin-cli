@@ -51,7 +51,7 @@ describe('LanguageService', () => {
         listSupportedLanguages: mock().mockRejectedValue(new Error('network error')),
       } as never);
 
-      expect(languageService.listSupportedLanguages()).rejects.toThrow(CliError);
+      await expect(languageService.listSupportedLanguages()).rejects.toThrow(CliError);
     });
   });
 });

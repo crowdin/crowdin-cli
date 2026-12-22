@@ -83,7 +83,7 @@ describe('TranslationService', () => {
         data: { identifier: 'import-1', status: 'failed', progress: 0 },
       } as never);
 
-      expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(
+      await expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(
         "Failed to upload the translation file '/docs/readme.md'. Please contact our support team for help",
       );
     });
@@ -91,7 +91,9 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationsApi, 'importTranslations').mockRejectedValue(new Error('forbidden'));
 
-      expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(CliError);
+      await expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(
+        CliError,
+      );
     });
 
     test('throws WrongLanguageError when the file language does not match the target language', async () => {
@@ -99,7 +101,7 @@ describe('TranslationService', () => {
         new CrowdinError('File is not allowed for the target language', 400, {}),
       );
 
-      expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(
+      await expect(translationService.importProjectTranslation(10, 5, ['fr'], '/docs/readme.md')).rejects.toThrow(
         WrongLanguageError,
       );
     });
@@ -170,13 +172,15 @@ describe('TranslationService', () => {
       } as never);
       spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
-      expect(translationService.buildProjectTranslations()).rejects.toThrow(new CliError('Translations build failed'));
+      await expect(translationService.buildProjectTranslations()).rejects.toThrow(
+        new CliError('Translations build failed'),
+      );
     });
 
     test('wraps API error from buildProject as CliError', async () => {
       spyOn(apiClient.translationsApi, 'buildProject').mockRejectedValue(new Error('server error'));
 
-      expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
+      await expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
     });
 
     const buildInProgress = () =>
@@ -199,7 +203,7 @@ describe('TranslationService', () => {
       const start = spyOn(apiClient.translationsApi, 'buildProject').mockRejectedValue(buildInProgress());
       spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
-      expect(translationService.buildProjectTranslations()).rejects.toThrow(
+      await expect(translationService.buildProjectTranslations()).rejects.toThrow(
         new CliError('Another build is still in progress after waiting 10 minutes. Try again later'),
       );
       expect(start).toHaveBeenCalledTimes(61);
@@ -210,7 +214,7 @@ describe('TranslationService', () => {
         new CrowdinError('Something else', 409, {}),
       );
 
-      expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
+      await expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
       expect(start).toHaveBeenCalledTimes(1);
     });
   });
@@ -283,7 +287,7 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationsApi, 'downloadTranslations').mockRejectedValue(new Error('gone'));
 
-      expect(translationService.getTranslationDownloadUrl(99)).rejects.toThrow(CliError);
+      await expect(translationService.getTranslationDownloadUrl(99)).rejects.toThrow(CliError);
     });
   });
 
@@ -311,7 +315,7 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.machineTranslationApi, 'getMt').mockRejectedValue(new Error('not found'));
 
-      expect(translationService.getMtSupportedLanguageIds(7, 'en')).rejects.toThrow(CliError);
+      await expect(translationService.getMtSupportedLanguageIds(7, 'en')).rejects.toThrow(CliError);
     });
   });
 
@@ -342,7 +346,9 @@ describe('TranslationService', () => {
       } as never);
       spyOn(Bun, 'sleep').mockResolvedValue(undefined);
 
-      expect(translationService.preTranslate({ languageIds: ['ua'], fileIds: [101] }, false)).rejects.toThrow(CliError);
+      await expect(translationService.preTranslate({ languageIds: ['ua'], fileIds: [101] }, false)).rejects.toThrow(
+        CliError,
+      );
     });
   });
 
@@ -364,7 +370,9 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationsApi, 'applyPreTranslation').mockRejectedValue(new Error('boom'));
 
-      expect(translationService.startPreTranslation({ languageIds: ['ua'], fileIds: [101] })).rejects.toThrow(CliError);
+      await expect(translationService.startPreTranslation({ languageIds: ['ua'], fileIds: [101] })).rejects.toThrow(
+        CliError,
+      );
     });
   });
 
@@ -383,7 +391,7 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationsApi, 'preTranslationStatus').mockRejectedValue(new Error('boom'));
 
-      expect(translationService.getPreTranslationStatus('121')).rejects.toThrow(CliError);
+      await expect(translationService.getPreTranslationStatus('121')).rejects.toThrow(CliError);
     });
   });
 
@@ -419,7 +427,7 @@ describe('TranslationService', () => {
         data: { identifier: '121', status: 'canceled', progress: 10 },
       } as never);
 
-      expect(translationService.waitForPreTranslation('121', false)).rejects.toThrow(CliError);
+      await expect(translationService.waitForPreTranslation('121', false)).rejects.toThrow(CliError);
     });
   });
 
@@ -439,7 +447,7 @@ describe('TranslationService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationsApi, 'getPreTranslationReport').mockRejectedValue(new Error('boom'));
 
-      expect(translationService.getPreTranslationReport('121')).rejects.toThrow(CliError);
+      await expect(translationService.getPreTranslationReport('121')).rejects.toThrow(CliError);
     });
   });
 });

@@ -138,7 +138,7 @@ describe('StringCommand', () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext({ ...globalOptions, scope: 'text' });
 
-      expect(cmd.listAction(commandContext)).rejects.toThrow(
+      await expect(cmd.listAction(commandContext)).rejects.toThrow(
         new CliError("The '--scope' option can only be used together with '--filter'"),
       );
       expect(stringService.list).not.toHaveBeenCalled();
@@ -164,7 +164,7 @@ describe('StringCommand', () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext({ ...globalOptions, croql: 'count of comments > 0', ...conflicting });
 
-      expect(cmd.listAction(commandContext)).rejects.toThrow(new CliError(message));
+      await expect(cmd.listAction(commandContext)).rejects.toThrow(new CliError(message));
       expect(stringService.list).not.toHaveBeenCalled();
     });
 
@@ -187,7 +187,7 @@ describe('StringCommand', () => {
       projectService.loadProject.mockResolvedValue(stringsBasedProject);
       const commandContext = createCommandContext({ ...globalOptions, file: 'a.yml' });
 
-      expect(cmd.listAction(commandContext)).rejects.toThrow(
+      await expect(cmd.listAction(commandContext)).rejects.toThrow(
         new CliError("The '--file' and '--directory' options are not supported for string-based projects"),
       );
     });
@@ -333,21 +333,23 @@ describe('StringCommand', () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext(globalOptions, []);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Source string text can not be empty'));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Source string text can not be empty'));
     });
 
     test('validates max-length lower bound', async () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext({ ...globalOptions, maxLength: -1 }, ['hello']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("'--max-length' cannot be lower than 0"));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
+        new CliError("'--max-length' cannot be lower than 0"),
+      );
     });
 
     test('requires files for file-based projects', async () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext(globalOptions, ['hello']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--file' value can not be empty"));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--file' value can not be empty"));
     });
 
     test('requires branch for string-based projects', async () => {
@@ -355,7 +357,7 @@ describe('StringCommand', () => {
       projectService.loadProject.mockResolvedValue(stringsBasedProject);
       const commandContext = createCommandContext(globalOptions, ['hello']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError("The '--branch' option is required for string-based projects"),
       );
     });
@@ -416,14 +418,14 @@ describe('StringCommand', () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext(globalOptions, []);
 
-      expect(cmd.editAction(commandContext)).rejects.toThrow(new CliError('Source string id can not be empty'));
+      await expect(cmd.editAction(commandContext)).rejects.toThrow(new CliError('Source string id can not be empty'));
     });
 
     test('requires at least one edit option', async () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext(globalOptions, ['15']);
 
-      expect(cmd.editAction(commandContext)).rejects.toThrow(
+      await expect(cmd.editAction(commandContext)).rejects.toThrow(
         new CliError('Specify some parameters to edit the string'),
       );
     });
@@ -521,7 +523,7 @@ describe('StringCommand', () => {
       const cmd = createStringCommand();
       const commandContext = createCommandContext(globalOptions, ['abc']);
 
-      expect(cmd.deleteAction(commandContext)).rejects.toThrow(new CliError('Source string id must be numeric'));
+      await expect(cmd.deleteAction(commandContext)).rejects.toThrow(new CliError('Source string id must be numeric'));
     });
 
     test('deletes string by id', async () => {

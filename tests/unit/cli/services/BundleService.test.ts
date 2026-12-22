@@ -50,7 +50,7 @@ describe('BundleService', () => {
         data: { identifier: 'export-1', status: 'failed', progress: 0 },
       } as never);
 
-      expect(bundleService.exportBundle(5)).rejects.toThrow(new CliError('Failed to build the bundle'));
+      await expect(bundleService.exportBundle(5)).rejects.toThrow(new CliError('Failed to build the bundle'));
     });
 
     test('retries the start on a transient in-progress error', async () => {

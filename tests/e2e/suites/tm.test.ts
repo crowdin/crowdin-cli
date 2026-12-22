@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { decode } from '@toon-format/toon';
-import AdmZip from 'adm-zip';
 import { expectFailure } from '../helpers/cli.ts';
 import { findTmId } from '../helpers/lookup.ts';
 import { normalize } from '../helpers/normalize.ts';
@@ -51,19 +50,19 @@ async function sortedLines(path: string): Promise<string[]> {
 
 /**
  * Order-independent XLSX content check. An xlsx is a zip container, so raw byte-equality isn't
- * reliable (zip/docProps metadata differs run to run) - unzip with `adm-zip` and compare the sorted
+ * reliable (zip/docProps metadata differs run to run) - unzip with `Bun.Archive` and compare the sorted
  * set of visible text runs from both the shared-strings table and the worksheet's own inline
  * strings, covering either encoding a workbook writer may choose.
  */
-function extractXlsxTexts(path: string): string[] {
-  const zip = new AdmZip(path);
+async function extractXlsxTexts(path: string): Promise<string[]> {
+  const entries = await new Bun.Archive(Bun.file(path)).files();
   const texts: string[] = [];
 
   for (const entryName of ['xl/sharedStrings.xml', 'xl/worksheets/sheet1.xml']) {
-    const entry = zip.getEntry(entryName);
+    const entry = entries.get(entryName);
 
     if (entry) {
-      const xml = entry.getData().toString('utf-8');
+      const xml = await entry.text();
       texts.push(...[...xml.matchAll(/<t(?=[\s>])[^>]*>([\s\S]*?)<\/t>/g)].map((m) => m[1] as string));
     }
   }
@@ -366,8 +365,8 @@ describe('tm', () => {
     expect(result.stdout).toContain(`'${file}' downloaded successfully`);
     expect(normalize(result.stdout)).toMatchSnapshot();
 
-    expect(extractXlsxTexts(join(ctx.workspace, file))).toEqual(
-      extractXlsxTexts(join(ctx.workspace, 'expected/simple-tm.xlsx')),
+    expect(await extractXlsxTexts(join(ctx.workspace, file))).toEqual(
+      await extractXlsxTexts(join(ctx.workspace, 'expected/simple-tm.xlsx')),
     );
   });
 

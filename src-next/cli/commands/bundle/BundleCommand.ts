@@ -1,6 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import { projectConfigGroup } from '@/cli/commands/common/options.ts';
 import { pathView } from '@/cli/commands/common/views.ts';
@@ -282,29 +281,28 @@ export default class BundleCommand {
 
     output.success(`#${bundle.id} '${bundle.name}' has been successfully downloaded`);
 
-    const zip = new AdmZip(archivePath);
-    const entries = zip.getEntries().filter((entry) => !entry.isDirectory);
+    const entries = await new Bun.Archive(Bun.file(archivePath)).files();
 
     // Unlike `download`, which only ever uses archive entry names as lookup keys, this writes them
-    // to disk. AdmZip's getData()/Bun.write pair does no containment checking of its own, so an entry
-    // named `../…` would land outside basePath. Checked before the dry-run branch too, so a dry run
-    // reports the same bad archive instead of looking clean.
-    const extractions = entries.map((entry) => {
-      const relativePath = stripLeadingSlashes(toPosixPath(entry.entryName));
+    // to disk. Bun already strips a leading `../` and rejects `..` inside a name; containment is
+    // checked here as well so a bad name never reaches Bun.write. Checked before the dry-run branch
+    // too, so a dry run reports the same bad archive instead of looking clean.
+    const extractions = [...entries].map(([name, file]) => {
+      const relativePath = stripLeadingSlashes(toPosixPath(name));
       const targetPath = path.join(config.basePath, relativePath);
       const relativeToBase = path.relative(config.basePath, targetPath);
 
       if (relativeToBase.startsWith('..') || path.isAbsolute(relativeToBase)) {
-        throw new CliError(`Archive entry '${entry.entryName}' would be extracted outside the base path`);
+        throw new CliError(`Archive entry '${name}' would be extracted outside the base path`);
       }
 
-      return { entry, relativePath, targetPath };
+      return { file, relativePath, targetPath };
     });
 
     if (!options.dryrun) {
-      for (const { entry, targetPath } of extractions) {
+      for (const { file, targetPath } of extractions) {
         await mkdir(path.dirname(targetPath), { recursive: true });
-        await Bun.write(targetPath, entry.getData());
+        await Bun.write(targetPath, file);
       }
     }
 

@@ -95,7 +95,7 @@ describe('AiPromptCommand', () => {
     test('fails when --assigned has no project id to filter by', async () => {
       configuredProjectId = undefined;
 
-      expect(createAiPromptCommand().listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
+      await expect(createAiPromptCommand().listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
         "Required option 'project_id' is missing",
       );
     });

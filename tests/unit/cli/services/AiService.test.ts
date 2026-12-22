@@ -33,7 +33,7 @@ describe('AiService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.usersApi, 'getAuthenticatedUser').mockRejectedValue(new Error('forbidden'));
 
-      expect(new AiService(apiClient).listPrompts()).rejects.toThrow(
+      await expect(new AiService(apiClient).listPrompts()).rejects.toThrow(
         new CliError('Failed to list AI prompts. forbidden'),
       );
     });

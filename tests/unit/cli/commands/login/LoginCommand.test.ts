@@ -97,6 +97,6 @@ describe('LoginCommand', () => {
     // @ts-expect-error
     command.writeCredentials = async () => false;
 
-    expect(command.defaultAction(commandContext)).rejects.toThrow(CliError);
+    await expect(command.defaultAction(commandContext)).rejects.toThrow(CliError);
   });
 });

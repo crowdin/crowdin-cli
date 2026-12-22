@@ -3,7 +3,6 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from '@crowdin/crowdin-api-client';
 import { ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import DownloadCommand from '@/cli/commands/download/DownloadCommand.ts';
 import CliError from '@/cli/errors/CliError.ts';
@@ -66,7 +65,7 @@ describe('DownloadSourcesCommand', () => {
       } as never);
       const listFiles = spyOn(apiClient.sourceFilesApi, 'listProjectFiles');
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         'File management is not available for string-based projects',
       );
       expect(listFiles).not.toHaveBeenCalled();
@@ -206,7 +205,7 @@ describe('DownloadSourcesCommand', () => {
         branch: 'nonexistent',
       });
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         new CliError("Project doesn't contain the 'nonexistent' branch"),
       );
     });
@@ -250,7 +249,7 @@ describe('DownloadSourcesCommand', () => {
 
       commandContext = createCommandContext({ ...globalOptions, reviewed: true });
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
         new CliError('Reviewed sources build failed'),
       );
     });
@@ -278,7 +277,9 @@ describe('DownloadSourcesCommand', () => {
       });
       spyOn(globalThis, 'fetch').mockResolvedValue(new Response('source content'));
 
-      expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow('Current execution finished with errors');
+      await expect(downloadCommand.sourcesAction(commandContext)).rejects.toThrow(
+        'Current execution finished with errors',
+      );
 
       expect(await Bun.file(join(tempDir, 'resources', 'en', 'messages.json')).text()).toBe('source content');
       expect(error.mock.calls.flat().join('\n')).toContain("Failed to download 'resources/en/broken.json'");
@@ -671,9 +672,8 @@ describe('DownloadSourcesCommand', () => {
       spyOn(fileService, 'getReviewedSourcesDownloadUrl').mockResolvedValue('https://example.test/reviewed.zip');
 
       // An archive that contains nothing matching the project file.
-      const zip = new AdmZip();
-      zip.addFile('en-REV/unrelated/other.json', Buffer.from('other'));
-      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(zip.toBuffer()));
+      const zip = new Bun.Archive({ 'en-REV/unrelated/other.json': 'other' }, { format: 'zip' });
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(await zip.bytes()));
 
       await downloadCommand.sourcesAction(createCommandContext({ ...globalOptions, reviewed: true }));
 

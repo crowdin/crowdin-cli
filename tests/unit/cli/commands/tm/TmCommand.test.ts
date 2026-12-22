@@ -150,7 +150,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       configuredProjectId = undefined;
 
-      expect(tmCommand.listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
+      await expect(tmCommand.listAction(createCommandContext({ assigned: true }))).rejects.toThrow(
         "Required option 'project_id' is missing",
       );
     });
@@ -199,7 +199,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       tmService.list.mockRejectedValue(new CliError('Failed to list translation memories'));
 
-      expect(tmCommand.listAction(createCommandContext({}))).rejects.toThrow(
+      await expect(tmCommand.listAction(createCommandContext({}))).rejects.toThrow(
         new CliError('Failed to list translation memories'),
       );
     });
@@ -285,7 +285,7 @@ describe('TmCommand', () => {
     test('throws error for unsupported --to extension', async () => {
       const tmCommand = createTmCommand();
 
-      expect(tmCommand.downloadAction(createCommandContext({ to: 'file.tbx' }, ['42']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({ to: 'file.tbx' }, ['42']))).rejects.toThrow(
         new CliError('Supported formats: tmx, csv, xlsx'),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -294,7 +294,7 @@ describe('TmCommand', () => {
     test('requires target language when source language is specified', async () => {
       const tmCommand = createTmCommand();
 
-      expect(tmCommand.downloadAction(createCommandContext({ sourceLanguageId: 'en' }, ['42']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({ sourceLanguageId: 'en' }, ['42']))).rejects.toThrow(
         new CliError("'--target-language-id' must be specified along with '--source-language-id'"),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -303,7 +303,7 @@ describe('TmCommand', () => {
     test('requires source language when target language is specified', async () => {
       const tmCommand = createTmCommand();
 
-      expect(tmCommand.downloadAction(createCommandContext({ targetLanguageId: 'uk' }, ['42']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({ targetLanguageId: 'uk' }, ['42']))).rejects.toThrow(
         new CliError("'--source-language-id' must be specified along with '--target-language-id'"),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -312,7 +312,7 @@ describe('TmCommand', () => {
     test('requires a numeric translation memory id', async () => {
       const tmCommand = createTmCommand();
 
-      expect(tmCommand.downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({}, ['abc']))).rejects.toThrow(
         new CliError('Translation memory id must be numeric'),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -322,7 +322,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       tmService.get.mockRejectedValue(new CliError('Failed to get translation memory #45'));
 
-      expect(tmCommand.downloadAction(createCommandContext({}, ['45']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({}, ['45']))).rejects.toThrow(
         new CliError('Failed to get translation memory #45'),
       );
       expect(tmService.export).not.toHaveBeenCalled();
@@ -332,7 +332,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       spyOn(globalThis, 'fetch').mockResolvedValue(new Response('nope', { status: 500 }));
 
-      expect(tmCommand.downloadAction(createCommandContext({}, ['42']))).rejects.toThrow(
+      await expect(tmCommand.downloadAction(createCommandContext({}, ['42']))).rejects.toThrow(
         new CliError('Download failed with status 500'),
       );
     });
@@ -413,7 +413,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       const missing = join(tempDir, 'missing.tmx');
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [missing]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [missing]))).rejects.toThrow(
         new CliError(`File '${missing}' not found in the Crowdin project`),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -424,7 +424,7 @@ describe('TmCommand', () => {
       const folder = join(tempDir, 'folder.tmx');
       await mkdir(folder);
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [folder]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [folder]))).rejects.toThrow(
         new CliError('The specified file is a directory'),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -435,7 +435,7 @@ describe('TmCommand', () => {
       const csvFile = join(tempDir, 'file.csv');
       await writeFile(csvFile, 'en,uk');
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [csvFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [csvFile]))).rejects.toThrow(
         new CliError('Scheme is required for CSV or XLS/XLSX files'),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -446,7 +446,7 @@ describe('TmCommand', () => {
       const tbxFile = join(tempDir, 'file.tbx');
       await writeFile(tbxFile, '<tbx/>');
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [tbxFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [tbxFile]))).rejects.toThrow(
         new CliError('Supported formats: tmx, csv, xlsx'),
       );
       expect(tmService.get).not.toHaveBeenCalled();
@@ -455,7 +455,7 @@ describe('TmCommand', () => {
     test('rejects first line header flag for non-spreadsheet files', async () => {
       const tmCommand = createTmCommand();
 
-      expect(
+      await expect(
         tmCommand.uploadAction(createCommandContext({ id: 42, firstLineContainsHeader: true }, [tmxFile])),
       ).rejects.toThrow(new CliError("'--first-line-contains-header' is used only for CSV or XLS/XLSX files"));
       expect(tmService.get).not.toHaveBeenCalled();
@@ -464,7 +464,7 @@ describe('TmCommand', () => {
     test('requires language when creating a new translation memory', async () => {
       const tmCommand = createTmCommand();
 
-      expect(tmCommand.uploadAction(createCommandContext({}, [tmxFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({}, [tmxFile]))).rejects.toThrow(
         new CliError("'--language' is required for creating new translation memory"),
       );
       expect(tmService.add).not.toHaveBeenCalled();
@@ -475,7 +475,7 @@ describe('TmCommand', () => {
       const csvFile = join(tempDir, 'file.csv');
       await writeFile(csvFile, 'en,uk');
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42, scheme: ['en'] }, [csvFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42, scheme: ['en'] }, [csvFile]))).rejects.toThrow(
         new CliError(
           "The '--scheme' parameter has an invalid value 'en'. Expected format: <column>=<index> (e.g. en=0)",
         ),
@@ -487,7 +487,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       tmService.get.mockRejectedValue(new CliError('Failed to get translation memory #43'));
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 43 }, [tmxFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 43 }, [tmxFile]))).rejects.toThrow(
         new CliError('Failed to get translation memory #43'),
       );
       expect(storageService.addStorage).not.toHaveBeenCalled();
@@ -498,7 +498,7 @@ describe('TmCommand', () => {
       const tmCommand = createTmCommand();
       storageService.addStorage.mockRejectedValue(new CliError('Failed to upload file.tmx'));
 
-      expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [tmxFile]))).rejects.toThrow(
+      await expect(tmCommand.uploadAction(createCommandContext({ id: 42 }, [tmxFile]))).rejects.toThrow(
         new CliError('Failed to upload file.tmx'),
       );
       expect(tmService.import).not.toHaveBeenCalled();

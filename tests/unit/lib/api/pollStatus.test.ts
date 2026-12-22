@@ -16,15 +16,15 @@ describe('pollUntilFinished', () => {
     expect(result.data.status).toBe('finished');
   });
 
-  test('throws on a failed status', () => {
-    expect(pollUntilFinished(status('failed'), async () => status('failed'), 'boom')).rejects.toThrow('boom');
+  test('throws on a failed status', async () => {
+    await expect(pollUntilFinished(status('failed'), async () => status('failed'), 'boom')).rejects.toThrow('boom');
   });
 
   // Builds carry the server's reason on the failed status itself, so the message can be a function.
-  test('derives the failure message from the status when given a function', () => {
+  test('derives the failure message from the status when given a function', async () => {
     const failed = { data: { status: 'failed', progress: 0, error: { message: 'disk full' } } };
 
-    expect(
+    await expect(
       pollUntilFinished(
         failed,
         async () => failed,
@@ -52,14 +52,14 @@ describe('pollUntilFinished', () => {
 
   // BuildStatus is created|inProgress|canceled|failed|finished. `canceled` is terminal, so a loop
   // that only watches for finished/failed polls a cancelled job forever.
-  test('throws on a canceled status instead of polling forever', () => {
-    expect(pollUntilFinished(status('canceled'), async () => status('canceled'), 'boom')).rejects.toThrow('boom');
+  test('throws on a canceled status instead of polling forever', async () => {
+    await expect(pollUntilFinished(status('canceled'), async () => status('canceled'), 'boom')).rejects.toThrow('boom');
   });
 
-  test('throws when the job is cancelled partway through', () => {
+  test('throws when the job is cancelled partway through', async () => {
     const responses = [status('inProgress'), status('canceled')];
 
-    expect(pollUntilFinished(status('created'), async () => responses.shift() as never, 'boom')).rejects.toThrow(
+    await expect(pollUntilFinished(status('created'), async () => responses.shift() as never, 'boom')).rejects.toThrow(
       'boom',
     );
   });

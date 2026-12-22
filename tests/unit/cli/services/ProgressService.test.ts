@@ -45,7 +45,7 @@ describe('ProgressService', () => {
     test('throws CliError when API fails', async () => {
       spyOn(apiClient.translationStatusApi, 'getProjectProgress').mockRejectedValue(new Error('forbidden'));
 
-      expect(progressService.loadProjectProgress()).rejects.toThrow(CliError);
+      await expect(progressService.loadProjectProgress()).rejects.toThrow(CliError);
     });
   });
 
@@ -61,7 +61,7 @@ describe('ProgressService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationStatusApi, 'getBranchProgress').mockRejectedValue(new Error('fail'));
 
-      expect(progressService.loadBranchProgress(7)).rejects.toThrow(CliError);
+      await expect(progressService.loadBranchProgress(7)).rejects.toThrow(CliError);
     });
   });
 
@@ -77,7 +77,7 @@ describe('ProgressService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationStatusApi, 'getFileProgress').mockRejectedValue(new Error('fail'));
 
-      expect(progressService.loadFileProgress(42)).rejects.toThrow(CliError);
+      await expect(progressService.loadFileProgress(42)).rejects.toThrow(CliError);
     });
   });
 
@@ -95,7 +95,7 @@ describe('ProgressService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.translationStatusApi, 'getDirectoryProgress').mockRejectedValue(new Error('fail'));
 
-      expect(progressService.loadDirectoryProgress(15)).rejects.toThrow(CliError);
+      await expect(progressService.loadDirectoryProgress(15)).rejects.toThrow(CliError);
     });
   });
 

@@ -43,7 +43,7 @@ describe('DirectoryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'listProjectDirectories').mockRejectedValue(new Error('fail'));
 
-      expect(directoryService.loadProjectDirectories()).rejects.toThrow(CliError);
+      await expect(directoryService.loadProjectDirectories()).rejects.toThrow(CliError);
     });
   });
 
@@ -71,7 +71,7 @@ describe('DirectoryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'createDirectory').mockRejectedValue(new Error('conflict'));
 
-      expect(directoryService.createProjectDirectory('docs')).rejects.toThrow(CliError);
+      await expect(directoryService.createProjectDirectory('docs')).rejects.toThrow(CliError);
     });
   });
 
@@ -87,7 +87,7 @@ describe('DirectoryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.sourceFilesApi, 'deleteDirectory').mockRejectedValue(new Error('not found'));
 
-      expect(directoryService.deleteProjectDirectory(99, '/gone')).rejects.toThrow(CliError);
+      await expect(directoryService.deleteProjectDirectory(99, '/gone')).rejects.toThrow(CliError);
     });
   });
 
@@ -143,7 +143,7 @@ describe('DirectoryService', () => {
         data: [{ data: { id: 30, path: '/feature/docs', branchId: 7 } }],
       } as never);
 
-      expect(directoryService.resolveDirectoryId('feature/docs')).rejects.toThrow(CliError);
+      await expect(directoryService.resolveDirectoryId('feature/docs')).rejects.toThrow(CliError);
     });
 
     test('throws CliError when directory not found', async () => {
@@ -151,7 +151,7 @@ describe('DirectoryService', () => {
         data: [],
       } as never);
 
-      expect(directoryService.resolveDirectoryId('missing')).rejects.toThrow(
+      await expect(directoryService.resolveDirectoryId('missing')).rejects.toThrow(
         new CliError("Project doesn't contain the 'missing' directory"),
       );
     });

@@ -727,7 +727,9 @@ describe('UploadSourcesCommand', () => {
       files: { excluded_target_languages: ['xx'] },
     });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow("Project doesn't have 'xx' language(s)");
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+      "Project doesn't have 'xx' language(s)",
+    );
   });
 
   test('warns and skips when the same destination path is produced twice', async () => {
@@ -1284,7 +1286,7 @@ describe('UploadSourcesCommand', () => {
     const output = createOutputMock();
     const command = createUploadCommand(tempDir, output, { projectService, storageService });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
       'A branch is required to upload sources for a strings-based project',
     );
   });
@@ -1320,7 +1322,9 @@ describe('UploadSourcesCommand', () => {
       stringService,
     });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow('Current execution finished with errors');
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+      'Current execution finished with errors',
+    );
     expect(output.error).toHaveBeenCalledWith('Failed to upload strings for file src/app.json');
   });
 
@@ -1435,7 +1439,9 @@ describe('UploadSourcesCommand', () => {
       },
     });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow('Current execution finished with errors');
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+      'Current execution finished with errors',
+    );
 
     expect(output.error).toHaveBeenCalledWith(
       "No sources found for '/src/*.json' pattern. Check the source paths in your configuration file",
@@ -1453,7 +1459,7 @@ describe('UploadSourcesCommand', () => {
       config: { files: [{ source: '/src/*.json', translation: '/locale/%two_letters_code%/%original_file_name%' }] },
     });
 
-    expect(command.uploadSourcesAction(commandContext({ output: 'plain' }))).rejects.toThrow(
+    await expect(command.uploadSourcesAction(commandContext({ output: 'plain' }))).rejects.toThrow(
       'Current execution finished with errors',
     );
 
@@ -1493,7 +1499,9 @@ describe('UploadSourcesCommand', () => {
     const output = createOutputMock();
     const command = createUploadCommand(tempDir, output, { storageService, fileService });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow('Current execution finished with errors');
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+      'Current execution finished with errors',
+    );
     expect(output.error).toHaveBeenCalledWith("Project already contains the file 'src/app.json'");
   });
 
@@ -1511,7 +1519,9 @@ describe('UploadSourcesCommand', () => {
     const output = createOutputMock();
     const command = createUploadCommand(tempDir, output, { storageService, fileService });
 
-    expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow('Current execution finished with errors');
+    await expect(command.uploadSourcesAction(commandContext({}))).rejects.toThrow(
+      'Current execution finished with errors',
+    );
     expect(output.error).toHaveBeenCalledWith('boom a.json');
     expect(output.error).toHaveBeenCalledWith('boom b.json');
   });

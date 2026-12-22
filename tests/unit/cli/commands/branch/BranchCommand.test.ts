@@ -192,7 +192,9 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.list.mockRejectedValue(new CliError('Failed to list branches'));
 
-      expect(branchCommand.listAction(createCommandContext())).rejects.toThrow(new CliError('Failed to list branches'));
+      await expect(branchCommand.listAction(createCommandContext())).rejects.toThrow(
+        new CliError('Failed to list branches'),
+      );
     });
   });
 
@@ -200,7 +202,9 @@ describe('BranchCommand', () => {
     test('requires branch name', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.addAction(createCommandContext())).rejects.toThrow(new CliError('Branch name is required'));
+      await expect(branchCommand.addAction(createCommandContext())).rejects.toThrow(
+        new CliError('Branch name is required'),
+      );
       expect(branchService.add).not.toHaveBeenCalled();
     });
 
@@ -275,7 +279,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.add.mockRejectedValue(new CliError("Failed to add branch 'dev'"));
 
-      expect(branchCommand.addAction(createCommandContext({}, ['dev']))).rejects.toThrow(
+      await expect(branchCommand.addAction(createCommandContext({}, ['dev']))).rejects.toThrow(
         new CliError("Failed to add branch 'dev'"),
       );
     });
@@ -285,7 +289,7 @@ describe('BranchCommand', () => {
     test('requires branch name', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.deleteAction(createCommandContext())).rejects.toThrow(
+      await expect(branchCommand.deleteAction(createCommandContext())).rejects.toThrow(
         new CliError('Branch name is required'),
       );
       expect(branchService.delete).not.toHaveBeenCalled();
@@ -329,7 +333,7 @@ describe('BranchCommand', () => {
       branchService.list.mockResolvedValue([createBranch({ id: 14, name: 'main' })]);
       branchService.delete.mockRejectedValue(new CliError('Failed to delete branch'));
 
-      expect(branchCommand.deleteAction(createCommandContext({}, ['main']))).rejects.toThrow(
+      await expect(branchCommand.deleteAction(createCommandContext({}, ['main']))).rejects.toThrow(
         new CliError('Failed to delete branch'),
       );
     });
@@ -339,7 +343,7 @@ describe('BranchCommand', () => {
     test('requires branch name', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.editAction(createCommandContext({ title: 'New title' }))).rejects.toThrow(
+      await expect(branchCommand.editAction(createCommandContext({ title: 'New title' }))).rejects.toThrow(
         new CliError('Branch name is required'),
       );
     });
@@ -347,7 +351,7 @@ describe('BranchCommand', () => {
     test('requires at least one parameter to edit', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.editAction(createCommandContext({}, ['main']))).rejects.toThrow(
+      await expect(branchCommand.editAction(createCommandContext({}, ['main']))).rejects.toThrow(
         new CliError('Specify some parameters to edit the branch'),
       );
       expect(branchService.edit).not.toHaveBeenCalled();
@@ -357,7 +361,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.list.mockResolvedValue([]);
 
-      expect(branchCommand.editAction(createCommandContext({ title: 'New title' }, ['main']))).rejects.toThrow(
+      await expect(branchCommand.editAction(createCommandContext({ title: 'New title' }, ['main']))).rejects.toThrow(
         new CliError("Project doesn't contain the 'main' branch"),
       );
       expect(branchService.edit).not.toHaveBeenCalled();
@@ -403,7 +407,7 @@ describe('BranchCommand', () => {
       branchService.list.mockResolvedValue([createBranch({ id: 14, name: 'main' })]);
       branchService.edit.mockRejectedValue(new CliError('Failed to edit branch'));
 
-      expect(branchCommand.editAction(createCommandContext({ title: 'New title' }, ['main']))).rejects.toThrow(
+      await expect(branchCommand.editAction(createCommandContext({ title: 'New title' }, ['main']))).rejects.toThrow(
         new CliError('Failed to edit branch'),
       );
     });
@@ -413,7 +417,7 @@ describe('BranchCommand', () => {
     test('requires source and target branch names', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.cloneAction(createCommandContext({}, ['main']))).rejects.toThrow(
+      await expect(branchCommand.cloneAction(createCommandContext({}, ['main']))).rejects.toThrow(
         new CliError('Source and target branch names are required'),
       );
       expect(branchService.cloneBranch).not.toHaveBeenCalled();
@@ -423,7 +427,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       projectService.loadProject.mockResolvedValue(filesBasedProject);
 
-      expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'clone']))).rejects.toThrow(
+      await expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'clone']))).rejects.toThrow(
         new CliError('This command is only available for string-based projects'),
       );
       expect(branchService.cloneBranch).not.toHaveBeenCalled();
@@ -433,7 +437,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.list.mockResolvedValue([]);
 
-      expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'clone']))).rejects.toThrow(
+      await expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'clone']))).rejects.toThrow(
         new CliError("Project doesn't contain the 'main' branch"),
       );
     });
@@ -484,7 +488,7 @@ describe('BranchCommand', () => {
       branchService.list.mockResolvedValue([createBranch({ id: 14, name: 'main' })]);
       branchService.cloneBranch.mockRejectedValue(new CliError('Failed to clone the branch'));
 
-      expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'cloned']))).rejects.toThrow(
+      await expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'cloned']))).rejects.toThrow(
         new CliError('Failed to clone the branch'),
       );
     });
@@ -494,7 +498,7 @@ describe('BranchCommand', () => {
       branchService.list.mockResolvedValue([createBranch({ id: 14, name: 'main' })]);
       branchService.cloneBranch.mockRejectedValue(new CliError("Branch 'cloned' already exists in the project"));
 
-      expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'cloned']))).rejects.toThrow(
+      await expect(branchCommand.cloneAction(createCommandContext({}, ['main', 'cloned']))).rejects.toThrow(
         new CliError("Branch 'cloned' already exists in the project"),
       );
     });
@@ -504,7 +508,7 @@ describe('BranchCommand', () => {
     test('requires source and target branch names', async () => {
       const branchCommand = createBranchCommand();
 
-      expect(branchCommand.mergeAction(createCommandContext({}, ['main']))).rejects.toThrow(
+      await expect(branchCommand.mergeAction(createCommandContext({}, ['main']))).rejects.toThrow(
         new CliError('Source and target branch names are required'),
       );
       expect(branchService.mergeBranch).not.toHaveBeenCalled();
@@ -514,7 +518,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       projectService.loadProject.mockResolvedValue(filesBasedProject);
 
-      expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
+      await expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
         new CliError('This command is only available for string-based projects'),
       );
       expect(branchService.mergeBranch).not.toHaveBeenCalled();
@@ -524,7 +528,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.list.mockResolvedValue([createBranch({ id: 15, name: 'main' })]);
 
-      expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
+      await expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
         new CliError("Project doesn't contain the 'dev' branch"),
       );
     });
@@ -533,7 +537,7 @@ describe('BranchCommand', () => {
       const branchCommand = createBranchCommand();
       branchService.list.mockResolvedValue([createBranch({ id: 14, name: 'dev' })]);
 
-      expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
+      await expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
         new CliError("Project doesn't contain the 'main' branch"),
       );
     });
@@ -638,7 +642,7 @@ describe('BranchCommand', () => {
       ]);
       branchService.mergeBranch.mockRejectedValue(new CliError('Failed to merge the branch'));
 
-      expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
+      await expect(branchCommand.mergeAction(createCommandContext({}, ['dev', 'main']))).rejects.toThrow(
         new CliError('Failed to merge the branch'),
       );
     });

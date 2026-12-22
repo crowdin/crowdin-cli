@@ -64,7 +64,7 @@ describe('GlossaryService', () => {
         }),
       } as never);
 
-      expect(glossaryService.list()).rejects.toThrow(new CliError('Failed to list glossaries. forbidden'));
+      await expect(glossaryService.list()).rejects.toThrow(new CliError('Failed to list glossaries. forbidden'));
     });
   });
 
@@ -83,7 +83,7 @@ describe('GlossaryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.glossariesApi, 'getGlossary').mockRejectedValue(new Error('not found'));
 
-      expect(glossaryService.get(45)).rejects.toThrow(new CliError('Failed to get glossary #45. not found'));
+      await expect(glossaryService.get(45)).rejects.toThrow(new CliError('Failed to get glossary #45. not found'));
     });
   });
 
@@ -102,7 +102,7 @@ describe('GlossaryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.glossariesApi, 'addGlossary').mockRejectedValue(new Error('invalid'));
 
-      expect(glossaryService.add({ name: 'new glossary', languageId: 'uk' })).rejects.toThrow(
+      await expect(glossaryService.add({ name: 'new glossary', languageId: 'uk' })).rejects.toThrow(
         new CliError("Failed to add glossary 'new glossary'. invalid"),
       );
     });
@@ -128,7 +128,7 @@ describe('GlossaryService', () => {
         }),
       } as never);
 
-      expect(glossaryService.listTerms(42)).rejects.toThrow(
+      await expect(glossaryService.listTerms(42)).rejects.toThrow(
         new CliError('Failed to list terms of glossary #42. forbidden'),
       );
     });
@@ -177,13 +177,13 @@ describe('GlossaryService', () => {
         data: { identifier: 'export-id', status: 'failed' },
       } as never);
 
-      expect(glossaryService.export(42)).rejects.toThrow(new CliError('The build has failed'));
+      await expect(glossaryService.export(42)).rejects.toThrow(new CliError('The build has failed'));
     });
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.glossariesApi, 'exportGlossary').mockRejectedValue(new Error('boom'));
 
-      expect(glossaryService.export(42)).rejects.toThrow(new CliError('Failed to build the glossary. boom'));
+      await expect(glossaryService.export(42)).rejects.toThrow(new CliError('Failed to build the glossary. boom'));
     });
   });
 
@@ -202,7 +202,7 @@ describe('GlossaryService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.glossariesApi, 'downloadGlossary').mockRejectedValue(new Error('expired'));
 
-      expect(glossaryService.getDownloadUrl(42, 'export-id')).rejects.toThrow(
+      await expect(glossaryService.getDownloadUrl(42, 'export-id')).rejects.toThrow(
         new CliError('Failed to download glossary. expired'),
       );
     });
@@ -243,13 +243,15 @@ describe('GlossaryService', () => {
         data: { identifier: 'import-id', status: 'failed' },
       } as never);
 
-      expect(glossaryService.import(42, { storageId: 52 })).rejects.toThrow(new CliError('The import has failed'));
+      await expect(glossaryService.import(42, { storageId: 52 })).rejects.toThrow(
+        new CliError('The import has failed'),
+      );
     });
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.glossariesApi, 'importGlossaryFile').mockRejectedValue(new Error('invalid storage'));
 
-      expect(glossaryService.import(42, { storageId: 52 })).rejects.toThrow(
+      await expect(glossaryService.import(42, { storageId: 52 })).rejects.toThrow(
         new CliError('Failed to import glossary. invalid storage'),
       );
     });

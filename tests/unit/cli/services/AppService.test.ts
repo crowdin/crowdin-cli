@@ -37,7 +37,7 @@ describe('AppService', () => {
         }),
       } as never);
 
-      expect(appService.list()).rejects.toThrow(new CliError('Failed to list applications. forbidden'));
+      await expect(appService.list()).rejects.toThrow(new CliError('Failed to list applications. forbidden'));
     });
   });
 
@@ -56,7 +56,7 @@ describe('AppService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.applicationsApi, 'installApplication').mockRejectedValue(new Error('bad manifest'));
-      expect(appService.installByManifestUrl('https://example.test/manifest.json')).rejects.toThrow(
+      await expect(appService.installByManifestUrl('https://example.test/manifest.json')).rejects.toThrow(
         new CliError("Failed to install application from 'https://example.test/manifest.json'. bad manifest"),
       );
     });
@@ -75,7 +75,7 @@ describe('AppService', () => {
 
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.applicationsApi, 'deleteApplicationInstallation').mockRejectedValue(new Error('not installed'));
-      expect(appService.uninstall('app-1', false)).rejects.toThrow(
+      await expect(appService.uninstall('app-1', false)).rejects.toThrow(
         new CliError("Failed to uninstall application 'app-1'. not installed"),
       );
     });
@@ -107,14 +107,14 @@ describe('AppService', () => {
 
     test('wraps a non-ok store response as CliError', async () => {
       spyOn(globalThis, 'fetch').mockResolvedValue(new Response('nope', { status: 503 }));
-      expect(appService.findManifestUrl('my-app')).rejects.toThrow(
+      await expect(appService.findManifestUrl('my-app')).rejects.toThrow(
         new CliError("Failed to find application 'my-app' in Crowdin Store. Unexpected response status: 503"),
       );
     });
 
     test('wraps a network failure as CliError', async () => {
       spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
-      expect(appService.findManifestUrl('my-app')).rejects.toThrow(
+      await expect(appService.findManifestUrl('my-app')).rejects.toThrow(
         new CliError("Failed to find application 'my-app' in Crowdin Store. offline"),
       );
     });
@@ -166,7 +166,7 @@ describe('AppService', () => {
     test('fails without any manifest', async () => {
       installed({ manifest: 'oops', manifestUrl: null });
 
-      expect(appService.listMethods('app-1')).rejects.toThrow(
+      await expect(appService.listMethods('app-1')).rejects.toThrow(
         new CliError("Application 'app-1' has no manifest to read API methods from"),
       );
     });
@@ -176,7 +176,7 @@ describe('AppService', () => {
         new CrowdinError('Not found', 404, { message: 'Not found', code: 404 }),
       );
 
-      expect(appService.listMethods('app-1')).rejects.toThrow(
+      await expect(appService.listMethods('app-1')).rejects.toThrow(
         new NotFoundError("Application 'app-1' is not installed. Run 'crowdin app list' to see installed applications"),
       );
     });
@@ -190,7 +190,7 @@ describe('AppService', () => {
 
       spyOn(globalThis, 'fetch').mockResolvedValue(response);
 
-      expect(appService.listMethods('app-1')).rejects.toThrow(
+      await expect(appService.listMethods('app-1')).rejects.toThrow(
         new CliError(`Failed to read the manifest of 'app-1' from https://app.test/manifest.json: ${reason}`),
       );
     });
@@ -200,7 +200,7 @@ describe('AppService', () => {
 
       spyOn(globalThis, 'fetch').mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
 
-      expect(appService.listMethods('app-1')).rejects.toThrow(
+      await expect(appService.listMethods('app-1')).rejects.toThrow(
         "Failed to read the manifest of 'app-1' from https://app.test/manifest.json: The operation timed out.",
       );
     });
@@ -214,7 +214,9 @@ describe('AppService', () => {
 
     test('rejects other JSON', async () => {
       spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ hello: 'world' }));
-      expect(appService.fetchOpenApi('https://app.test/swagger.json')).rejects.toThrow('is not an OpenAPI document');
+      await expect(appService.fetchOpenApi('https://app.test/swagger.json')).rejects.toThrow(
+        'is not an OpenAPI document',
+      );
     });
   });
 
@@ -278,7 +280,7 @@ describe('AppService', () => {
         new CrowdinError('nope', status, { data: { error: { message: 'nope' } } }),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toMatchObject({
+      await expect(appService.callApi('app-1', get)).rejects.toMatchObject({
         exitCode,
         message: `'app-1' returned ${status}: nope`,
       });
@@ -289,7 +291,7 @@ describe('AppService', () => {
         new CrowdinError('Unauthorized', 401, { message: 'Unauthorized', code: 401 }),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toThrow(
+      await expect(appService.callApi('app-1', get)).rejects.toThrow(
         new AuthorizationError("Couldn't authorize. Check your 'api_token'"),
       );
     });
@@ -299,7 +301,7 @@ describe('AppService', () => {
         new CrowdinError('Forbidden', 403, { message: 'Forbidden', code: 403 }),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toThrow(
+      await expect(appService.callApi('app-1', get)).rejects.toThrow(
         new ForbiddenError(
           "Crowdin refused the call to 'app-1': Forbidden. The token needs the 'application.proxy' scope and your user needs access to the application",
         ),
@@ -328,7 +330,7 @@ describe('AppService', () => {
       test('names the declared verb and how to send it', async () => {
         declareMethods('post');
 
-        expect(callFails(update)).rejects.toThrow(
+        await expect(callFails(update)).rejects.toThrow(
           new NotFoundError("Application 'app-1' declares 'crowdin-update' for POST, not GET. Pass -X POST or --input"),
         );
       });
@@ -336,7 +338,7 @@ describe('AppService', () => {
       test('offers --input only for POST', async () => {
         declareMethods('patch', 'delete');
 
-        expect(callFails({ ...update, method: 'PUT', body: {} })).rejects.toThrow(
+        await expect(callFails({ ...update, method: 'PUT', body: {} })).rejects.toThrow(
           new NotFoundError(
             "Application 'app-1' declares 'crowdin-update' for PATCH and DELETE, not PUT. Pass -X PATCH or -X DELETE",
           ),
@@ -350,7 +352,7 @@ describe('AppService', () => {
           new CrowdinError('Method Not Allowed', 405, { message: 'Method Not Allowed', code: 405 }),
         );
 
-        expect(appService.callApi('app-1', update)).rejects.toThrow(
+        await expect(appService.callApi('app-1', update)).rejects.toThrow(
           new NotFoundError("Application 'app-1' declares 'crowdin-update' for POST, not GET. Pass -X POST or --input"),
         );
       });
@@ -362,7 +364,7 @@ describe('AppService', () => {
           new CrowdinError('Method Not Allowed', 405, { message: 'Method Not Allowed', code: 405 }),
         );
 
-        expect(appService.callApi('app-1', update)).rejects.toThrow(
+        await expect(appService.callApi('app-1', update)).rejects.toThrow(
           new CliError("Crowdin returned 405 for 'app-1': Method Not Allowed"),
         );
       });
@@ -370,7 +372,7 @@ describe('AppService', () => {
       test('reports an undeclared path', async () => {
         declareMethods();
 
-        expect(callFails(update)).rejects.toThrow(
+        await expect(callFails(update)).rejects.toThrow(
           new NotFoundError(
             "Application 'app-1' does not declare 'GET crowdin-update'. Run 'crowdin app methods app-1' to list its methods",
           ),
@@ -382,7 +384,7 @@ describe('AppService', () => {
           new CrowdinError('Not found', 404, { message: 'Not found', code: 404 }),
         );
 
-        expect(callFails(update)).rejects.toThrow(
+        await expect(callFails(update)).rejects.toThrow(
           new NotFoundError(
             "Application 'app-1' is not installed. Run 'crowdin app list' to see installed applications",
           ),
@@ -398,7 +400,7 @@ describe('AppService', () => {
       ])('keeps the ambiguous message when %s', async (_, arrange) => {
         arrange();
 
-        expect(callFails(update)).rejects.toThrow(
+        await expect(callFails(update)).rejects.toThrow(
           new NotFoundError(
             "Application 'app-1' is not installed or does not declare 'GET crowdin-update'. Run 'crowdin app methods app-1' to list its methods, and pass --method for anything but GET",
           ),
@@ -411,7 +413,9 @@ describe('AppService', () => {
         new CrowdinError('Boom', 500, { message: 'Boom', code: 500 }),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toThrow(new CliError("Crowdin returned 500 for 'app-1': Boom"));
+      await expect(appService.callApi('app-1', get)).rejects.toThrow(
+        new CliError("Crowdin returned 500 for 'app-1': Boom"),
+      );
     });
 
     test('reports an unrecognized error body without claiming an origin', async () => {
@@ -419,7 +423,7 @@ describe('AppService', () => {
         new CrowdinError('Request failed with status code 403', 403, null),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toMatchObject({
+      await expect(appService.callApi('app-1', get)).rejects.toMatchObject({
         message: "Request to 'app-1' failed with status 403",
         exitCode: ExitCode.FORBIDDEN,
       });
@@ -430,7 +434,7 @@ describe('AppService', () => {
         new CrowdinError('getaddrinfo ENOTFOUND api.crowdin.com', 500, null),
       );
 
-      expect(appService.callApi('app-1', get)).rejects.toMatchObject({
+      await expect(appService.callApi('app-1', get)).rejects.toMatchObject({
         message: "Invalid url. check your 'base_url'",
         exitCode: ExitCode.GENERIC,
       });

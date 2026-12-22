@@ -77,7 +77,9 @@ describe('DownloadTranslationsCommand', () => {
       spyOn(translationService, 'getTranslationDownloadUrl').mockResolvedValue('https://example.test/translations.zip');
       respondWithZip();
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {});
       expect(translationService.getTranslationDownloadUrl).toHaveBeenCalledWith(buildId);
@@ -100,7 +102,7 @@ describe('DownloadTranslationsCommand', () => {
         skipUntranslatedFiles: true,
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         new CliError('You cannot skip strings and files at the same time. Please use one of these parameters instead.'),
       );
     });
@@ -121,7 +123,7 @@ describe('DownloadTranslationsCommand', () => {
         language: ['es'],
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         new CliError("Language 'es' doesn't exist in the project. Try specifying another language code"),
       );
     });
@@ -151,7 +153,9 @@ describe('DownloadTranslationsCommand', () => {
         excludeLanguage: ['de'],
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         targetLanguageIds: ['fr', 'es'],
@@ -183,7 +187,9 @@ describe('DownloadTranslationsCommand', () => {
         pseudo: true,
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         pseudo: true,
@@ -223,7 +229,9 @@ describe('DownloadTranslationsCommand', () => {
         pseudo: true,
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         pseudo: true,
@@ -255,7 +263,9 @@ describe('DownloadTranslationsCommand', () => {
       spyOn(translationService, 'getTranslationDownloadUrl').mockResolvedValue('https://example.test/translations.zip');
       respondWithZip();
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         targetLanguageIds: ['fr', 'es'],
@@ -287,7 +297,9 @@ describe('DownloadTranslationsCommand', () => {
         excludeLanguage: ['de'],
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         targetLanguageIds: ['fr', 'es'],
@@ -319,7 +331,9 @@ describe('DownloadTranslationsCommand', () => {
         language: ['de'],
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         targetLanguageIds: ['de'],
@@ -337,7 +351,7 @@ describe('DownloadTranslationsCommand', () => {
         },
       } as never);
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         new CliError("Language 'xx' doesn't exist in the project. Try specifying another language code"),
       );
     });
@@ -369,7 +383,9 @@ describe('DownloadTranslationsCommand', () => {
       });
 
       // The in-context pseudo language is part of getProjectLanguages(true), so it validates and builds.
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         targetLanguageIds: ['qa-pseudo'],
@@ -501,7 +517,9 @@ describe('DownloadTranslationsCommand', () => {
         branch: 'develop',
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       expect(apiClient.translationsApi.buildProject).toHaveBeenCalledWith(123, {
         branchId: 55,
@@ -527,7 +545,7 @@ describe('DownloadTranslationsCommand', () => {
         branch: 'nonexistent',
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         new CliError("Project doesn't contain the 'nonexistent' branch"),
       );
     });
@@ -554,7 +572,9 @@ describe('DownloadTranslationsCommand', () => {
 
       commandContext = createCommandContext({ ...globalOptions, keepArchive: true });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
 
       const savedArchive = Bun.file(join(tempDir, 'crowdin-translations.zip'));
       expect(await savedArchive.exists()).toBe(true);
@@ -580,7 +600,7 @@ describe('DownloadTranslationsCommand', () => {
 
       // A build failure (or any other build-step error, e.g. a transient 5xx) must propagate and
       // fail the process (#1102) instead of being swallowed into a warning with a 0 exit code.
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow('Translations build failed');
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow('Translations build failed');
     });
   });
 
@@ -1565,7 +1585,7 @@ describe('DownloadTranslationsCommand', () => {
         ],
       });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         'You cannot skip strings and files at the same time. Please use one of these parameters instead.',
       );
       expect(apiClient.translationsApi.buildProject).not.toHaveBeenCalled();
@@ -1586,7 +1606,7 @@ describe('DownloadTranslationsCommand', () => {
       } as never);
       const buildProject = spyOn(apiClient.translationsApi, 'buildProject');
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
         'File management is not available for string-based projects',
       );
       expect(buildProject).not.toHaveBeenCalled();
@@ -1602,7 +1622,7 @@ describe('DownloadTranslationsCommand', () => {
       const errorSpy = spyOn(output, 'error');
 
       // globalOptions is json, so this takes the machine-format branch.
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toMatchObject({ exitCode: 103 });
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toMatchObject({ exitCode: 103 });
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('manager or developer role'));
       expect(buildProject).not.toHaveBeenCalled();
     });
@@ -1649,7 +1669,9 @@ describe('DownloadTranslationsCommand', () => {
 
       commandContext = createCommandContext({ ...globalOptions, skipUntranslatedFiles: false });
 
-      expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow("Couldn't find any file to download");
+      await expect(downloadCommand.translationsAction(commandContext)).rejects.toThrow(
+        "Couldn't find any file to download",
+      );
     });
   });
 

@@ -379,18 +379,18 @@ describe('ContextCommand', () => {
     test('rejects an invalid since date', async () => {
       const command = createContextCommand();
 
-      expect(command.downloadAction(createCommandContext({ to: 'out.jsonl', since: 'invalid' }))).rejects.toThrow(
+      await expect(command.downloadAction(createCommandContext({ to: 'out.jsonl', since: 'invalid' }))).rejects.toThrow(
         new CliError("The '--since' parameter should be in 'YYYY-MM-DD' format"),
       );
-      expect(command.downloadAction(createCommandContext({ to: 'out.jsonl', since: '2020-13-45' }))).rejects.toThrow(
-        new CliError("The '--since' parameter should be in 'YYYY-MM-DD' format"),
-      );
+      await expect(
+        command.downloadAction(createCommandContext({ to: 'out.jsonl', since: '2020-13-45' })),
+      ).rejects.toThrow(new CliError("The '--since' parameter should be in 'YYYY-MM-DD' format"));
     });
 
     test('rejects an invalid status value', async () => {
       const command = createContextCommand();
 
-      expect(command.downloadAction(createCommandContext({ to: 'out.jsonl', status: 'text' }))).rejects.toThrow(
+      await expect(command.downloadAction(createCommandContext({ to: 'out.jsonl', status: 'text' }))).rejects.toThrow(
         new CliError("The '--status' parameter has an invalid value. Supported values: empty, ai, manual"),
       );
     });
@@ -400,7 +400,7 @@ describe('ContextCommand', () => {
 
       stringService.list.mockRejectedValue(new CliError('Failed to list source strings'));
 
-      expect(command.downloadAction(createCommandContext({ to: join(tempDir, 'out.jsonl') }))).rejects.toThrow(
+      await expect(command.downloadAction(createCommandContext({ to: join(tempDir, 'out.jsonl') }))).rejects.toThrow(
         'Failed to list source strings',
       );
     });
@@ -418,7 +418,7 @@ describe('ContextCommand', () => {
 
       stringService.list.mockResolvedValue([createString({ id: 701, identifier: 'k', text: 't' })]);
 
-      expect(command.downloadAction(createCommandContext({ to }))).rejects.toThrow(
+      await expect(command.downloadAction(createCommandContext({ to }))).rejects.toThrow(
         new CliError(
           `File '${to}' contains an invalid record at line 2. Expected the JSONL format written by 'crowdin context download'`,
         ),
@@ -435,7 +435,7 @@ describe('ContextCommand', () => {
 
       stringService.list.mockResolvedValue([createString({ id: 701, identifier: 'k', text: 't' })]);
 
-      expect(command.downloadAction(createCommandContext({ to }))).rejects.toThrow(
+      await expect(command.downloadAction(createCommandContext({ to }))).rejects.toThrow(
         new CliError(
           `File '${to}' is not a context file. Expected the JSONL format written by 'crowdin context download'`,
         ),
@@ -598,7 +598,7 @@ describe('ContextCommand', () => {
       const from = join(tempDir, 'glossary.tbx');
       await writeFile(from, '<?xml version="1.0"?>\n<martif type="TBX"></martif>');
 
-      expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
         new CliError(
           `File '${from}' is not a context file. Expected the JSONL format written by 'crowdin context download'`,
         ),
@@ -616,7 +616,7 @@ describe('ContextCommand', () => {
         [JSON.stringify(record(21, 'man21', 'ai21')), 'not json at all', '{"id":33,"key":"k3"}'].join('\n'),
       );
 
-      expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
         new CliError(
           `File '${from}' contains an invalid record at line 2. Expected the JSONL format written by 'crowdin context download'`,
         ),
@@ -637,7 +637,7 @@ describe('ContextCommand', () => {
       const command = createContextCommand();
       const from = join(tempDir, 'missing.jsonl');
 
-      expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
+      await expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
         new CliError(`File '${from}' not found in the Crowdin project`),
       );
     });
@@ -648,7 +648,9 @@ describe('ContextCommand', () => {
 
       stringService.batchEdit.mockRejectedValue(new CliError('Failed to update source strings'));
 
-      expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow('Failed to update source strings');
+      await expect(command.uploadAction(createCommandContext({ from }))).rejects.toThrow(
+        'Failed to update source strings',
+      );
     });
   });
 
@@ -707,7 +709,7 @@ describe('ContextCommand', () => {
     test('requires the --all flag when no filter is provided', async () => {
       const command = createContextCommand();
 
-      expect(command.resetAction(createCommandContext({}))).rejects.toThrow(
+      await expect(command.resetAction(createCommandContext({}))).rejects.toThrow(
         new CliError("The '--all' parameter should be specified explicitly if no other filter was provided"),
       );
       expect(projectService.loadProject).not.toHaveBeenCalled();
@@ -726,7 +728,7 @@ describe('ContextCommand', () => {
     test('rejects an invalid since date', async () => {
       const command = createContextCommand();
 
-      expect(command.resetAction(createCommandContext({ since: 'invalid' }))).rejects.toThrow(
+      await expect(command.resetAction(createCommandContext({ since: 'invalid' }))).rejects.toThrow(
         new CliError("The '--since' parameter should be in 'YYYY-MM-DD' format"),
       );
     });
@@ -969,7 +971,7 @@ describe('ContextCommand', () => {
     test('rejects an invalid since date', async () => {
       const command = createContextCommand();
 
-      expect(command.statusAction(createCommandContext({ since: '20-01-2024' }))).rejects.toThrow(
+      await expect(command.statusAction(createCommandContext({ since: '20-01-2024' }))).rejects.toThrow(
         new CliError("The '--since' parameter should be in 'YYYY-MM-DD' format"),
       );
     });

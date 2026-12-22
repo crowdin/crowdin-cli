@@ -207,7 +207,7 @@ describe('LanguageCommand', () => {
     config = { ...configured, apiToken: undefined, projectId: undefined, baseUrl: 'https://acme.crowdin.com' };
     spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 401 }));
 
-    expect(languageCommand.listAction(commandContext)).rejects.toThrow(
+    await expect(languageCommand.listAction(commandContext)).rejects.toThrow(
       new ValidationError("Required option 'api_token' is missing"),
     );
   });
@@ -219,7 +219,7 @@ describe('LanguageCommand', () => {
     spyOn(projectService, 'loadProject').mockResolvedValue({} as never);
 
     // globalOptions is json, so this takes the machine-format branch.
-    expect(languageCommand.listAction(commandContext)).rejects.toMatchObject({ exitCode: 103 });
+    await expect(languageCommand.listAction(commandContext)).rejects.toMatchObject({ exitCode: 103 });
     expect(errorSpy).toHaveBeenCalledWith(
       'You must have manager or developer role in the project to perform this action',
     );
@@ -382,7 +382,7 @@ describe('LanguageCommand', () => {
       listSupportedLanguages: mock().mockRejectedValue(new Error('network failure')),
     } as never);
 
-    expect(languageCommand.listAction(commandContext)).rejects.toThrow(
+    await expect(languageCommand.listAction(commandContext)).rejects.toThrow(
       new CliError('Failed to list supported languages. network failure'),
     );
   });

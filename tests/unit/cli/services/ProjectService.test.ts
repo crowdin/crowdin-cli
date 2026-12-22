@@ -79,9 +79,9 @@ describe('ProjectService', () => {
     test('wraps API error as CliError', async () => {
       spyOn(apiClient.projectsGroupsApi, 'addProject').mockRejectedValue(new Error('validation failed'));
 
-      expect(projectService.addProject({ name: 'Bad', sourceLanguageId: 'en', targetLanguageIds: [] })).rejects.toThrow(
-        CliError,
-      );
+      await expect(
+        projectService.addProject({ name: 'Bad', sourceLanguageId: 'en', targetLanguageIds: [] }),
+      ).rejects.toThrow(CliError);
     });
   });
 
@@ -109,7 +109,7 @@ describe('ProjectService', () => {
     test('throws CliError when API fails', async () => {
       spyOn(apiClient.projectsGroupsApi, 'getProject').mockRejectedValue(new Error('not found'));
 
-      expect(projectService.loadProject()).rejects.toThrow(CliError);
+      await expect(projectService.loadProject()).rejects.toThrow(CliError);
     });
   });
 
@@ -147,7 +147,7 @@ describe('ProjectService', () => {
     test('throws CliError when API fails', async () => {
       spyOn(apiClient.projectsGroupsApi, 'listProjects').mockRejectedValue(new Error('forbidden'));
 
-      expect(projectService.loadProjects(true)).rejects.toThrow(CliError);
+      await expect(projectService.loadProjects(true)).rejects.toThrow(CliError);
     });
   });
 });

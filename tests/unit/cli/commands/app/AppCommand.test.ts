@@ -232,7 +232,7 @@ describe('AppCommand', () => {
   test('installAction requires an identifier or --manifest-url', async () => {
     const cmd = createAppCommand();
 
-    expect(cmd.installAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(cmd.installAction(createCommandContext(globalOptions))).rejects.toThrow(
       new ValidationError('Pass either an application identifier or --manifest-url'),
     );
   });
@@ -241,7 +241,7 @@ describe('AppCommand', () => {
     const cmd = createAppCommand();
     const options = { ...globalOptions, manifestUrl: 'https://my-app.example.com/manifest.json' };
 
-    expect(cmd.installAction(createCommandContext(options, ['github']))).rejects.toThrow(
+    await expect(cmd.installAction(createCommandContext(options, ['github']))).rejects.toThrow(
       new ValidationError('Pass either an application identifier or --manifest-url'),
     );
   });
@@ -251,7 +251,7 @@ describe('AppCommand', () => {
     async (manifestUrl) => {
       const cmd = createAppCommand();
 
-      expect(cmd.installAction(createCommandContext({ ...globalOptions, manifestUrl }))).rejects.toThrow(
+      await expect(cmd.installAction(createCommandContext({ ...globalOptions, manifestUrl }))).rejects.toThrow(
         new ValidationError(`Invalid --manifest-url '${manifestUrl}'. Use an https URL`),
       );
       expect(appService.installByManifestUrl).not.toHaveBeenCalled();
@@ -275,14 +275,14 @@ describe('AppCommand', () => {
   test('installAction validates identifier', async () => {
     const cmd = createAppCommand();
 
-    expect(cmd.installAction(createCommandContext(globalOptions, ['a/b']))).rejects.toThrow(ValidationError);
+    await expect(cmd.installAction(createCommandContext(globalOptions, ['a/b']))).rejects.toThrow(ValidationError);
   });
 
   test('installAction throws not found when manifest is missing', async () => {
     const cmd = createAppCommand();
     appService.findManifestUrl.mockResolvedValue(null);
 
-    expect(cmd.installAction(createCommandContext(globalOptions, ['unknown-app']))).rejects.toThrow(
+    await expect(cmd.installAction(createCommandContext(globalOptions, ['unknown-app']))).rejects.toThrow(
       new CliError("Application with identifier 'unknown-app' doesn't exist in Crowdin Store"),
     );
   });
@@ -321,7 +321,7 @@ describe('AppCommand', () => {
   test('uninstallAction validates identifier', async () => {
     const cmd = createAppCommand();
 
-    expect(cmd.uninstallAction(createCommandContext(globalOptions))).rejects.toThrow(
+    await expect(cmd.uninstallAction(createCommandContext(globalOptions))).rejects.toThrow(
       new CliError('Application identifier can not be empty'),
     );
   });
@@ -562,7 +562,7 @@ describe('AppCommand', () => {
     });
 
     test('asks for --method when a path has several verbs', async () => {
-      expect(
+      await expect(
         createAppCommand().methodsAction(createCommandContext(globalOptions, ['z', 'settings'])),
       ).rejects.toMatchObject({
         message: "'settings' is declared for GET and POST. Pass --method to choose one",
@@ -571,7 +571,7 @@ describe('AppCommand', () => {
     });
 
     test('rejects a verb the path does not declare', async () => {
-      expect(
+      await expect(
         createAppCommand().methodsAction(
           createCommandContext({ ...globalOptions, method: 'DELETE' }, ['z', 'settings']),
         ),
@@ -582,7 +582,7 @@ describe('AppCommand', () => {
     });
 
     test('rejects an undeclared path', async () => {
-      expect(
+      await expect(
         createAppCommand().methodsAction(createCommandContext(globalOptions, ['z', 'nope'])),
       ).rejects.toMatchObject({
         message: "Application 'z' declares no API method at 'nope'. Run 'crowdin app methods z' to list them",
@@ -614,7 +614,7 @@ describe('AppCommand', () => {
     test('rejects an --input file that is not JSON', async () => {
       const path = inputFile('not json');
 
-      expect(
+      await expect(
         createAppCommand().apiAction(createCommandContext(withOutput('json', { input: path }), ['z', 'x'])),
       ).rejects.toMatchObject({
         message: expect.stringContaining(`Invalid --input '${path}': `),
@@ -760,7 +760,7 @@ describe('AppCommand', () => {
         responses({ jobId: "it's; rm" });
         appService.callApi.mockRejectedValueOnce(new CliError('offline'));
 
-        expect(start()).rejects.toThrow(
+        await expect(start()).rejects.toThrow(
           new CliError(
             "offline. The job may still be running. Resume with: crowdin app api z job-info -F projectId=12 -f 'jobId=it'\\''s; rm' --wait",
           ),
@@ -770,7 +770,7 @@ describe('AppCommand', () => {
       test('prints a failed job before failing with its info', async () => {
         responses({ jobId: 'j1' }, { status: 'failed', info: 'Token expired', data: { synced: 1 } });
 
-        expect(start()).rejects.toMatchObject({
+        await expect(start()).rejects.toMatchObject({
           message: "Job 'j1' failed: Token expired",
           exitCode: ExitCode.GENERIC,
         });
@@ -780,19 +780,21 @@ describe('AppCommand', () => {
       test('fails on a canceled job', async () => {
         responses({ jobId: 'j1' }, { status: 'canceled', info: null });
 
-        expect(start()).rejects.toThrow(new CliError("Job 'j1' was canceled"));
+        await expect(start()).rejects.toThrow(new CliError("Job 'j1' was canceled"));
       });
 
       test('fails on a record without a status', async () => {
         responses({ jobId: 'j1' }, {});
 
-        expect(start()).rejects.toThrow(new CliError("job-info returned no job status for job 'j1'"));
+        await expect(start()).rejects.toThrow(new CliError("job-info returned no job status for job 'j1'"));
       });
 
       test('rejects an app without GET job-info before sending', async () => {
         appService.listMethods.mockResolvedValue(parseApiMethods(zendeskManifest, BASE_URL));
 
-        expect(start()).rejects.toThrow(new CliError("Application 'z' declares no GET job-info; --wait needs it"));
+        await expect(start()).rejects.toThrow(
+          new CliError("Application 'z' declares no GET job-info; --wait needs it"),
+        );
         expect(appService.callApi).not.toHaveBeenCalled();
       });
 
@@ -826,7 +828,7 @@ describe('AppCommand', () => {
       });
 
       test.each([[[]], [['projectId=abc']], [['projectId=0']]])('rejects the fields %p', async (typedField) => {
-        expect(start({ typedField })).rejects.toMatchObject({
+        await expect(start({ typedField })).rejects.toMatchObject({
           message: '--wait needs a positive integer projectId in the request body or query',
           exitCode: ExitCode.VALIDATION,
         });
@@ -855,7 +857,7 @@ describe('AppCommand', () => {
       });
 
       test('requires a jobId to resume', async () => {
-        expect(resume(['projectId=12'])).rejects.toMatchObject({
+        await expect(resume(['projectId=12'])).rejects.toMatchObject({
           message: '--wait on job-info needs a jobId',
           exitCode: ExitCode.VALIDATION,
         });
@@ -873,7 +875,7 @@ describe('AppCommand', () => {
           { status: 'inProgress', progress: 20 },
         );
 
-        expect(resume()).rejects.toThrow(
+        await expect(resume()).rejects.toThrow(
           new CliError(
             "Job 'j1' has not progressed for 1 h (still inProgress, 20%). " +
               "Resume with: crowdin app api z job-info -F projectId=12 -f 'jobId=j1' --wait",
@@ -887,7 +889,7 @@ describe('AppCommand', () => {
         responses({ jobId: 'j1' });
         appService.callApi.mockRejectedValueOnce(new NotFoundError("'z' returned 404: Job not found"));
 
-        expect(start()).rejects.toMatchObject({
+        await expect(start()).rejects.toMatchObject({
           message:
             "'z' returned 404: Job not found. The job may still be running. " +
             "Resume with: crowdin app api z job-info -F projectId=12 -f 'jobId=j1' --wait",
@@ -907,7 +909,7 @@ describe('AppCommand', () => {
   test.each([['methodsAction'], ['apiAction'], ['installAction'], ['uninstallAction']] as const)(
     '%s rejects an empty identifier',
     async (action) => {
-      expect(createAppCommand()[action](createCommandContext(globalOptions, ['', 'settings']))).rejects.toThrow(
+      await expect(createAppCommand()[action](createCommandContext(globalOptions, ['', 'settings']))).rejects.toThrow(
         new CliError('Application identifier can not be empty'),
       );
       expect(appService.listMethods).not.toHaveBeenCalled();
@@ -922,10 +924,12 @@ describe('AppCommand', () => {
         `Invalid application identifier '${app}'. Use letters, digits, underscores and dashes`,
       );
 
-      expect(createAppCommand().apiAction(createCommandContext(globalOptions, [app, 'settings']))).rejects.toThrow(
+      await expect(
+        createAppCommand().apiAction(createCommandContext(globalOptions, [app, 'settings'])),
+      ).rejects.toThrow(error);
+      await expect(createAppCommand().uninstallAction(createCommandContext(globalOptions, [app]))).rejects.toThrow(
         error,
       );
-      expect(createAppCommand().uninstallAction(createCommandContext(globalOptions, [app]))).rejects.toThrow(error);
     },
   );
 

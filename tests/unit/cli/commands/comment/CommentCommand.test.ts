@@ -138,14 +138,14 @@ describe('CommentCommand', () => {
       const cmd = createCommentCommand();
       const commandContext = createCommandContext({ ...globalOptions, stringId: 1, language: 'en' }, []);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('String comment text is required'));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('String comment text is required'));
     });
 
     test('throws when --string-id is missing', async () => {
       const cmd = createCommentCommand();
       const commandContext = createCommandContext({ ...globalOptions, language: 'en' }, ['text']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--string-id' option is required"));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError("The '--string-id' option is required"));
     });
 
     test('adds a comment without --language', async () => {
@@ -167,7 +167,7 @@ describe('CommentCommand', () => {
       const cmd = createCommentCommand();
       const commandContext = createCommandContext({ ...globalOptions, stringId: 1, type: 'issue' }, ['text']);
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError("The '--language' option is required when --type=issue"),
       );
     });
@@ -185,7 +185,7 @@ describe('CommentCommand', () => {
         ['text'],
       );
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(
         new CliError('Comment should not have the --issue-type parameter. It can only be used if --type=issue'),
       );
     });
@@ -196,7 +196,7 @@ describe('CommentCommand', () => {
 
       spyOn(commentService, 'add').mockRejectedValue(new CliError('Comment was not added'));
 
-      expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Comment was not added'));
+      await expect(cmd.addAction(commandContext)).rejects.toThrow(new CliError('Comment was not added'));
     });
 
     test('omits targetLanguageId from service payload when --language is not provided', async () => {
@@ -410,14 +410,14 @@ describe('CommentCommand', () => {
       const cmd = createCommentCommand();
       const commandContext = createCommandContext(globalOptions, []);
 
-      expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment id can not be empty'));
+      await expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment id can not be empty'));
     });
 
     test('throws when id is not a number', async () => {
       const cmd = createCommentCommand();
       const commandContext = createCommandContext(globalOptions, ['abc']);
 
-      expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment id must be numeric'));
+      await expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment id must be numeric'));
     });
 
     test('propagates service errors', async () => {
@@ -426,7 +426,7 @@ describe('CommentCommand', () => {
 
       spyOn(commentService, 'resolve').mockRejectedValue(new CliError('Comment #99 was not resolved'));
 
-      expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment #99 was not resolved'));
+      await expect(cmd.resolveAction(commandContext)).rejects.toThrow(new CliError('Comment #99 was not resolved'));
     });
   });
 });
