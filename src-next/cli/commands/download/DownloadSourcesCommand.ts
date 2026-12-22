@@ -15,13 +15,12 @@ import type { Output } from '@/cli/output.ts';
 import type { FileService } from '@/cli/services/file/FileService.ts';
 import { downloadToFile, withDownloadedArchive } from '@/cli/utils/downloadToFile.ts';
 import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
-import { matchesManagerSourceFile, matchesSourcePattern, replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
+import { matchesManagerSourceFile, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
-import { originalPath } from '@/lib/export/patterns.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { FILE_MANAGEMENT_UNAVAILABLE, isStringsBasedProject } from '@/lib/project/type.ts';
-import { prepareDest } from '@/lib/upload/fileOptions.ts';
+import { localPathFromDest, prepareDest } from '@/lib/upload/fileOptions.ts';
 import { runConcurrently } from '@/lib/utils/concurrency.ts';
 import { stripBranchPrefix, stripLeadingSlashes, toPosixPath, toSortedRelativePaths } from '@/lib/utils/path.ts';
 import { type DownloadedFile, downloadedFileView } from './views.ts';
@@ -240,7 +239,7 @@ export default class DownloadSourcesCommand {
           serverLanguageMapping: managerAccess ? project.languageMapping : undefined,
           fileLanguageMapping: patterns.languages_mapping,
         },
-      ).forProjectFiles(config.preserveHierarchy);
+      ).forProjectFiles(patterns, config.preserveHierarchy);
 
       const matched = projectFiles.filter((file) => {
         const relativePath = stripLeadingSlashes(file.path);
@@ -288,20 +287,14 @@ export default class DownloadSourcesCommand {
 
   /**
    * Computes a source file's local destination. With no `dest` the file keeps its project path.
-   * With `dest`: when `dest` has neither `**` nor `%original_path%` and `source` has `**`, the `dest`
-   * pattern is applied directly; otherwise the destination is derived from the `source` pattern via
-   * `replaceUnaryAsterisk` (substituting the real file segments) — both then resolve file-dependent
-   * placeholders.
+   * With `dest` it goes to the path rebuilt from `source`, or, when that cannot be done, `dest` is
+   * applied to the project path.
    */
   private resolveSourceDestination(patterns: Config['files'][number], relativePath: string): string {
     if (!patterns.dest) {
       return relativePath;
     }
 
-    if (!patterns.dest.includes('**') && !patterns.dest.includes(originalPath) && patterns.source.includes('**')) {
-      return prepareDest(patterns.dest, relativePath);
-    }
-
-    return prepareDest(replaceUnaryAsterisk(patterns.source, relativePath), relativePath);
+    return localPathFromDest(patterns.source, patterns.dest, relativePath) ?? prepareDest(patterns.dest, relativePath);
   }
 }

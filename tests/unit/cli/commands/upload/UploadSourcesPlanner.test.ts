@@ -210,6 +210,18 @@ describe('UploadSourcesPlanner', () => {
       expect(result.files).toEqual([2]);
     });
 
+    test('keeps an ignored file of a dest-mapped group when it is gone locally', () => {
+      const result = planObsolete({
+        files: [
+          { id: 1, path: '/app/skip.json' },
+          { id: 2, path: '/app/stale.json' },
+        ],
+        group: { source: '/src/*.json', dest: '/app/%original_file_name%', ignore: ['/src/skip.json'] },
+      });
+
+      expect(result.files).toEqual([2]);
+    });
+
     test('orders directories deepest first', () => {
       const result = planObsolete({
         files: [

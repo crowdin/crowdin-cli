@@ -20,6 +20,8 @@ const languages = [
   { id: 'de', twoLettersCode: 'de' },
 ] as LanguagesModel.Language[];
 
+const group = { source: '/src/**/*.json' };
+
 const cases: [pattern: string, ignored: string[]][] = [
   ['/src/app.json', ['src/app.json']],
   ['app.json', []],
@@ -49,11 +51,11 @@ describe('IgnoreMatcher', () => {
 
     test('ignores the same local and project files', () => {
       expect(FILES.filter(matcher.forLocalFiles(FILES)).sort()).toEqual([...ignored].sort());
-      expect(FILES.filter(matcher.forProjectFiles(true)).sort()).toEqual([...ignored].sort());
+      expect(FILES.filter(matcher.forProjectFiles(group, true)).sort()).toEqual([...ignored].sort());
     });
 
     test('ignores at least the same project files when preserve_hierarchy is off', () => {
-      const isIgnored = matcher.forProjectFiles(false);
+      const isIgnored = matcher.forProjectFiles(group, false);
 
       expect(ignored.filter((file) => !isIgnored(file))).toEqual([]);
       // The upload strips the common `src/` directory from the project paths.
@@ -62,12 +64,46 @@ describe('IgnoreMatcher', () => {
   });
 
   test('a folder pattern ignores only that folder when preserve_hierarchy is off', () => {
-    const isIgnored = new IgnoreMatcher(['/src/vendor'], { languages }).forProjectFiles(false);
+    const isIgnored = new IgnoreMatcher(['/src/vendor'], { languages }).forProjectFiles(group, false);
     expect(['app.json', 'vendor/lib.json', 'vendor2/lib.json'].filter(isIgnored)).toEqual(['vendor/lib.json']);
   });
 
   test('accepts project paths with a leading slash', () => {
-    expect(new IgnoreMatcher(['/src/vendor'], { languages }).forProjectFiles(true)('/src/vendor/lib.json')).toBe(true);
+    expect(new IgnoreMatcher(['/src/vendor'], { languages }).forProjectFiles(group, true)('/src/vendor/lib.json')).toBe(
+      true,
+    );
+  });
+
+  test.each([
+    ['/src/*.json', '/app/%original_file_name%', '/src/skip*.json', 'app/skip1.json', 'app/keep.json'],
+    [
+      '/src/**/*.json',
+      '/app/%original_path%/%file_name%.json',
+      '/src/vendor',
+      'app/src/vendor/a/x.json',
+      'app/src/x.json',
+    ],
+    ['/src/**/*.json', '/app/**/%original_file_name%', '/src/vendor/**', 'app/src/vendor/x.json', 'app/src/x.json'],
+    ['/src/*.json', '/app/%original_file_name%', '/app/skip.json', 'app/skip.json', 'app/keep.json'],
+  ])('matches a %s file uploaded to %s against %s', (source, dest, pattern, ignored, kept) => {
+    const isIgnored = new IgnoreMatcher([pattern], { languages }).forProjectFiles({ source, dest }, true);
+
+    expect([ignored, kept].filter(isIgnored)).toEqual([ignored]);
+  });
+
+  test('matches a renamed file against its local name', () => {
+    const matcher = new IgnoreMatcher(['/src/en.json'], { languages });
+
+    expect(
+      matcher.forProjectFiles({ source: '/src/en.json', dest: '/app/messages.json' }, true)('app/messages.json'),
+    ).toBe(true);
+  });
+
+  test('does not guess which folder a file came from when dest drops it', () => {
+    const matcher = new IgnoreMatcher(['/src/build/**', '/src/x.json'], { languages });
+    const isIgnored = matcher.forProjectFiles({ source: '/src/**/*.json', dest: '/app/%original_file_name%' }, true);
+
+    expect(isIgnored('app/x.json')).toBe(false);
   });
 
   test('applies server and file language mappings', () => {
@@ -78,7 +114,7 @@ describe('IgnoreMatcher', () => {
     });
     const files = ['src/uk/a.json', 'src/ukx/a.json', 'src/de/a.json', 'src/dex/a.json'];
 
-    for (const isIgnored of [matcher.forLocalFiles(files), matcher.forProjectFiles(true)]) {
+    for (const isIgnored of [matcher.forLocalFiles(files), matcher.forProjectFiles(group, true)]) {
       expect(files.filter(isIgnored)).toEqual(['src/ukx/a.json', 'src/dex/a.json']);
     }
   });
@@ -87,6 +123,6 @@ describe('IgnoreMatcher', () => {
     const matcher = new IgnoreMatcher(undefined, { languages });
 
     expect(FILES.filter(matcher.forLocalFiles(FILES))).toEqual([]);
-    expect(FILES.filter(matcher.forProjectFiles(false))).toEqual([]);
+    expect(FILES.filter(matcher.forProjectFiles(group, false))).toEqual([]);
   });
 });

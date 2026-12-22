@@ -212,6 +212,34 @@ describe('download sources', () => {
     expect(normalize(result.stdout)).toMatchSnapshot();
   });
 
+  test('skips ignored files of a dest group that are not on disk', async () => {
+    await removeDownloadedSources(ctx);
+    await switchConfig(ctx, 'dest-ignore');
+
+    const sources = await ctx.runner.run(['download', 'sources', '--dryrun', '--output', 'plain']);
+
+    expect(sources).toMatchObject({ exitCode: 0 });
+    expect(sources.stdout.split('\n').filter(Boolean).sort()).toEqual([
+      'root/folder_1/android.xml',
+      'root/folder_1/f1/android.xml',
+    ]);
+
+    const translations = await ctx.runner.run([
+      'download',
+      'translations',
+      '--all',
+      '--dryrun',
+      '--output',
+      'plain',
+      '-l',
+      'uk',
+    ]);
+
+    expect(translations).toMatchObject({ exitCode: 0 });
+    expect(translations.stdout).toContain('f1/android.xml');
+    expect(translations.stdout).not.toContain('f2/');
+  });
+
   test('warns about the unpredictable layout when preserve_hierarchy is off', async () => {
     await switchConfig(ctx, 'flat-hierarchy');
 

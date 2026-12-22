@@ -3,6 +3,7 @@ import type { LanguagesModel, ProjectsGroupsModel } from '@crowdin/crowdin-api-c
 import { Glob } from 'bun';
 import { expandIgnorePatterns } from '../export/languagePlaceholders.ts';
 import { fileExtension, fileName, filePatterns, originalFileName, originalPath } from '../export/patterns.ts';
+import { localPathFromDest } from '../upload/fileOptions.ts';
 import { stripLeadingSlashes, toPosixPath } from '../utils/path.ts';
 import { matchesSourcePattern } from './projectFileMatch.ts';
 
@@ -36,23 +37,29 @@ export default class IgnoreMatcher {
 
   /**
    * With `preserveHierarchy` off, project paths may lack leading directories, so the trailing part
-   * of a pattern is enough.
+   * of a pattern is enough. In a group with `dest`, the local path is rebuilt and matched as well,
+   * when it can be.
    */
-  forProjectFiles(preserveHierarchy: boolean): (filePath: string) => boolean {
+  forProjectFiles(
+    { source, dest }: { source: string; dest?: string },
+    preserveHierarchy: boolean,
+  ): (filePath: string) => boolean {
     const globs = this.patterns
       .map((pattern) => this.wildcardFilePlaceholders(pattern))
       .flatMap((pattern) => (preserveHierarchy ? [pattern] : this.trailingParts(pattern)))
       .flatMap((pattern) => this.toGlobs(pattern));
 
+    // matchesSourcePattern reads a few patterns more broadly (braces as literals, `**` inside a
+    // segment). Ignoring too much is safer here than deleting an ignored file.
+    const matches = (filePath: string) =>
+      globs.some((glob) => glob.match(filePath)) ||
+      this.patterns.some((pattern) => matchesSourcePattern(filePath, pattern, preserveHierarchy));
+
     return (filePath) => {
       const projectPath = stripLeadingSlashes(toPosixPath(filePath));
+      const localPath = dest === undefined ? undefined : localPathFromDest(source, dest, projectPath);
 
-      // matchesSourcePattern reads a few patterns more broadly (braces as literals, `**` inside a
-      // segment). Ignoring too much is safer here than deleting an ignored file.
-      return (
-        globs.some((glob) => glob.match(projectPath)) ||
-        this.patterns.some((pattern) => matchesSourcePattern(projectPath, pattern, preserveHierarchy))
-      );
+      return matches(projectPath) || (localPath !== undefined && matches(localPath));
     };
   }
 
