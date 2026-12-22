@@ -63,6 +63,13 @@ describe('IgnoreMatcher', () => {
     });
   });
 
+  test('substitutes file placeholders with names containing $ literally', () => {
+    const files = ['src/a$&b.json', 'src/c$$d.json'];
+    const matcher = new IgnoreMatcher(['/src/%original_file_name%'], { languages });
+
+    expect(files.filter(matcher.forLocalFiles(files))).toEqual(files);
+  });
+
   test('a folder pattern ignores only that folder when preserve_hierarchy is off', () => {
     const isIgnored = new IgnoreMatcher(['/src/vendor'], { languages }).forProjectFiles(group, false);
     expect(['app.json', 'vendor/lib.json', 'vendor2/lib.json'].filter(isIgnored)).toEqual(['vendor/lib.json']);

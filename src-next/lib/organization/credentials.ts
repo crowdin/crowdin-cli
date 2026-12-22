@@ -60,8 +60,9 @@ function getApiDomain(baseUrl: string, organization: string | undefined): string
   }
 
   const host = baseUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const prefix = `${organization}.`;
 
-  return organization ? host.replace(new RegExp(`^${organization}\\.`, 'i'), '') : host;
+  return organization && host.toLowerCase().startsWith(prefix.toLowerCase()) ? host.slice(prefix.length) : host;
 }
 
 /** The base URL for an Enterprise organization, or the crowdin.com one when there is none. */

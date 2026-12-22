@@ -93,10 +93,10 @@ export default class IgnoreMatcher {
         const parsed = path.posix.parse(file);
         resolved.add(
           pattern
-            .replaceAll(originalFileName, parsed.base)
-            .replaceAll(fileName, parsed.name)
-            .replaceAll(fileExtension, parsed.ext.slice(1))
-            .replaceAll(originalPath, parsed.dir),
+            .replaceAll(originalFileName, () => parsed.base)
+            .replaceAll(fileName, () => parsed.name)
+            .replaceAll(fileExtension, () => parsed.ext.slice(1))
+            .replaceAll(originalPath, () => parsed.dir),
         );
       }
     }

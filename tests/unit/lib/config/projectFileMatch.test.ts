@@ -157,6 +157,17 @@ describe('matchesManagerSourceFile', () => {
     ).toBe(false);
   });
 
+  test('preserve_hierarchy=false: matches regex metacharacters in the translation literally', () => {
+    const keeps = (translation: string, exportPattern: string) =>
+      matchesManagerSourceFile(bean({ translation }), 'app.json', exportPattern, '', false);
+
+    expect(keeps('/%locale%/app(1).json', '/%locale%/app(1).json')).toBe(true);
+    expect(keeps('/%locale%/app(.json', '/%locale%/app(.json')).toBe(true);
+    expect(keeps('/%locale%/app.json', '/%locale%/appXjson')).toBe(false);
+    expect(keeps('/%locale%/**/app.json', '/%locale%/a/b/app.json')).toBe(true);
+    expect(keeps('/%locale%/**/app.json', '/%locale%/app.json')).toBe(true);
+  });
+
   test('preserve_hierarchy=true: keeps when export pattern is a suffix of the translation', () => {
     const file = bean();
 

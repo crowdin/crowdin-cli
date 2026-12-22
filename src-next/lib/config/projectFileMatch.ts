@@ -149,8 +149,11 @@ export function matchesManagerSourceFile(
       return true;
     }
 
-    // `/**` -> optional `(/.+)?`; placeholders stay literal.
-    const prepared = fileBean.translation.replace(/[\\/]\*\*/g, '(/.+)?').replace(/\\/g, '\\\\');
+    // `/**` -> optional `(/.+)?`; everything else, placeholders included, stays literal.
+    const prepared = fileBean.translation
+      .split(/[\\/]\*\*/)
+      .map(RegExp.escape)
+      .join('(/.+)?');
     return new RegExp(prepared).test(normalizedExport);
   }
 
