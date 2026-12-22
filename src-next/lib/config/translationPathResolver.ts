@@ -124,7 +124,7 @@ function applyTranslationReplace(translationPath: string, translationReplace?: R
 
   let result = translationPath;
   for (const [search, replacement] of Object.entries(translationReplace)) {
-    result = result.replaceAll(search, replacement);
+    result = result.replaceAll(search, () => replacement);
   }
 
   return result;

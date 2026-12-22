@@ -289,6 +289,32 @@ describe('translation path resolver', () => {
     expect(actual).toBe('/resources/es/guide.md');
   });
 
+  test('applies a translationReplace value containing $ literally', async () => {
+    const basePath = await mkdtemp();
+    await Bun.write(`${basePath}/resources/en/readme.md`, 'readme');
+
+    const config = ConfigSchema.parse({
+      projectId: 123,
+      apiToken: 'a'.repeat(80),
+      basePath,
+      baseUrl: 'https://api.crowdin.com',
+      preserveHierarchy: true,
+      files: [
+        {
+          source: '/resources/en/*.md',
+          translation: '/resources/%two_letters_code%/%original_file_name%',
+          translation_replace: {
+            readme: '$$guide$&',
+          },
+        },
+      ],
+    });
+
+    const actual = resolveTranslationPath(config.files[0] as never, 'resources/en/readme.md', language('es'));
+
+    expect(actual).toBe('/resources/es/$$guide$&.md');
+  });
+
   test('resolves %original_path% to the source file parent directory', async () => {
     const basePath = await mkdtemp();
     await Bun.write(`${basePath}/resources/en/readme.md`, 'readme');
