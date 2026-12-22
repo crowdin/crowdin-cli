@@ -58,6 +58,12 @@ export const pseudo: OptionDef = {
   description: 'Download pseudo-localized translation files',
 };
 
+export const reuseStaleBuild: OptionDef = {
+  name: 'reuse-stale-build',
+  type: 'number',
+  description: 'Reuse the latest finished build if it is younger than the given number of seconds',
+};
+
 export const reviewed: OptionDef = {
   name: 'reviewed',
   type: 'boolean',

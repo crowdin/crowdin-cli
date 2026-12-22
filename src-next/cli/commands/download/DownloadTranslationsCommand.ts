@@ -43,6 +43,7 @@ interface TranslationsOptions extends GlobalOptions {
   skipUntranslatedFiles?: boolean;
   exportOnlyApproved?: boolean;
   keepArchive?: boolean;
+  reuseStaleBuild?: number;
   all?: boolean;
   dryrun?: boolean;
   tree?: boolean;
@@ -274,7 +275,10 @@ export default class DownloadTranslationsCommand {
 
   private async downloadBuild(run: TranslationsRun, group: ExportGroup, archiveName: string): Promise<void> {
     const { options, config, output, translationService } = run;
-    const build = await translationService.buildProjectTranslations(group.pseudo ?? group.request);
+    const build = await translationService.buildProjectTranslations(
+      group.pseudo ?? group.request,
+      options.reuseStaleBuild,
+    );
     const downloadUrl = await translationService.getTranslationDownloadUrl(build.id);
 
     await withDownloadedArchive(downloadUrl, 'crowdin-translations-', output, async (archivePath) => {

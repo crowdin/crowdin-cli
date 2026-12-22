@@ -253,13 +253,14 @@ export class TranslationService {
 
   async buildProjectTranslations(
     request?: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest,
+    maxBuildAgeSeconds?: number,
   ): Promise<TranslationsModel.Build> {
     return await withSpinner(
       this.output,
       'build',
       { start: 'Building translations...', stop: 'Translations built', fail: 'Failed to build project translations' },
       async () => {
-        const build = await this.startBuild(request);
+        const build = await this.startBuild(request, maxBuildAgeSeconds);
 
         // Keyed by the build id rather than a status identifier, so the poll closure ignores its
         // argument. The message is a function because a failed build carries the server's reason.
@@ -277,7 +278,19 @@ export class TranslationService {
     );
   }
 
-  private async startBuild(request?: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest) {
+  private async startBuild(
+    request?: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest,
+    maxBuildAgeSeconds?: number,
+  ) {
+    if (maxBuildAgeSeconds !== undefined && maxBuildAgeSeconds > 0) {
+      const recent = await this.findRecentFinishedBuild(request, maxBuildAgeSeconds);
+
+      if (recent) {
+        this.output.info(`Reusing finished build #${recent.data.id}`);
+        return recent;
+      }
+    }
+
     for (let retry = 0; ; retry++) {
       try {
         return await this.apiClient.translationsApi.buildProject(this.projectId, request);
@@ -297,6 +310,41 @@ export class TranslationService {
 
         await Bun.sleep(BUILD_RETRY_DELAY_MS);
       }
+    }
+  }
+
+  private async findRecentFinishedBuild(
+    request: TranslationsModel.BuildRequest | TranslationsModel.PseudoBuildRequest | undefined,
+    maxAgeSeconds: number,
+  ) {
+    const branchId = request?.branchId;
+    const pseudo = Boolean(request && 'pseudo' in request && request.pseudo);
+    const cutoff = Date.now() - maxAgeSeconds * 1000;
+
+    try {
+      const response = await this.apiClient.translationsApi.listProjectBuilds(
+        this.projectId,
+        branchId !== undefined ? { branchId } : undefined,
+      );
+
+      return response.data
+        .filter(({ data }) => {
+          const ts = Date.parse(data.finishedAt ?? data.createdAt ?? '');
+          return (
+            data.status === 'finished' &&
+            (data.attributes?.branchId ?? undefined) === branchId &&
+            Boolean(data.attributes?.pseudo) === pseudo &&
+            !Number.isNaN(ts) &&
+            ts >= cutoff
+          );
+        })
+        .sort(
+          (a, b) =>
+            Date.parse(b.data.finishedAt ?? b.data.createdAt ?? '') -
+              Date.parse(a.data.finishedAt ?? a.data.createdAt ?? '') || b.data.id - a.data.id,
+        )[0];
+    } catch {
+      return undefined;
     }
   }
 

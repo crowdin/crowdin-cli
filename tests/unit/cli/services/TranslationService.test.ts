@@ -213,6 +213,46 @@ describe('TranslationService', () => {
       expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
       expect(start).toHaveBeenCalledTimes(1);
     });
+
+    test('reuses a finished matching build within maxBuildAgeSeconds without starting a new build', async () => {
+      const now = Date.now();
+      const recentAt = new Date(now - 30_000).toISOString();
+      const staleAt = new Date(now - 600_000).toISOString();
+
+      const start = spyOn(apiClient.translationsApi, 'buildProject');
+      const list = spyOn(apiClient.translationsApi, 'listProjectBuilds').mockResolvedValue({
+        data: [
+          { data: { id: 10, status: 'finished', finishedAt: staleAt, attributes: { branchId: 5 } } },
+          { data: { id: 11, status: 'inProgress', finishedAt: null, attributes: { branchId: 5 } } },
+          { data: { id: 12, status: 'finished', finishedAt: recentAt, attributes: { branchId: 5, pseudo: true } } },
+          { data: { id: 13, status: 'finished', finishedAt: recentAt, attributes: { branchId: 5 } } },
+        ],
+      } as never);
+      const check = spyOn(apiClient.translationsApi, 'checkBuildStatus');
+
+      const result = await translationService.buildProjectTranslations({ branchId: 5 }, 120);
+
+      expect(list).toHaveBeenCalledWith(PROJECT_ID, { branchId: 5 });
+      expect(start).not.toHaveBeenCalled();
+      expect(check).not.toHaveBeenCalled();
+      expect(result.id).toBe(13);
+    });
+
+    test('starts a new build when existing builds are older than maxBuildAgeSeconds', async () => {
+      const staleAt = new Date(Date.now() - 600_000).toISOString();
+
+      spyOn(apiClient.translationsApi, 'listProjectBuilds').mockResolvedValue({
+        data: [{ data: { id: 10, status: 'finished', finishedAt: staleAt, attributes: {} } }],
+      } as never);
+      const start = spyOn(apiClient.translationsApi, 'buildProject').mockResolvedValue({
+        data: { id: 99, status: 'finished', progress: 100 },
+      } as never);
+
+      const result = await translationService.buildProjectTranslations(undefined, 120);
+
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(result.id).toBe(99);
+    });
   });
 
   describe('buildProjectFileTranslation', () => {
