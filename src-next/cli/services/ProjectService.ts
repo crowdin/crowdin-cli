@@ -8,8 +8,7 @@ import { withSpinner } from '../utils/withSpinner.ts';
  * name.
  */
 export type CreateProjectPayload =
-  | ProjectsGroupsModel.CreateProjectEnterpriseRequest
-  | Omit<ProjectsGroupsModel.CreateProjectRequest, 'identifier'>;
+  ProjectsGroupsModel.CreateProjectEnterpriseRequest | Omit<ProjectsGroupsModel.CreateProjectRequest, 'identifier'>;
 
 export class ProjectService {
   constructor(
