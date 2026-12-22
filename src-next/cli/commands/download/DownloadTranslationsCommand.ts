@@ -6,7 +6,6 @@ import type {
   SourceFilesModel,
   TranslationsModel,
 } from '@crowdin/crowdin-api-client';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import { printDryRunPaths } from '@/cli/commands/common/dryRunPaths.ts';
 import { reportNoManagerAccess } from '@/cli/commands/common/managerAccess.ts';
@@ -224,7 +223,7 @@ export default class DownloadTranslationsCommand {
     // Text already streamed a line per file, so only the machine formats need the summary.
     // plain is line-oriented and cannot carry the action, so it lists only what was written.
     //
-    // No sort here, unlike sources: this loop is sequential, and adm-zip sorts archive entries.
+    // No sort here, unlike sources: this loop is sequential, so entries keep the archive's order.
     if (isMachineFormat(options.output)) {
       output.list(
         isStructuredFormat(options.output)
@@ -309,12 +308,8 @@ export default class DownloadTranslationsCommand {
   ): Promise<string[]> {
     const omittedFiles: string[] = [];
 
-    for (const entry of new AdmZip(archivePath).getEntries()) {
-      if (entry.isDirectory) {
-        continue;
-      }
-
-      const archiveRelPath = stripLeadingSlashes(toPosixPath(entry.entryName));
+    for (const [entryName, file] of await new Bun.Archive(Bun.file(archivePath)).files()) {
+      const archiveRelPath = stripLeadingSlashes(toPosixPath(entryName));
       const localPath = byArchivePath.get(archiveRelPath);
 
       if (!localPath) {
@@ -330,7 +325,7 @@ export default class DownloadTranslationsCommand {
       const targetPath = path.join(run.config.basePath, localPath);
 
       await mkdir(path.dirname(targetPath), { recursive: true });
-      await Bun.write(targetPath, entry.getData());
+      await Bun.write(targetPath, file);
 
       run.anyFileDownloaded = true;
       run.output.success(`File '${localPath}' extracted`);

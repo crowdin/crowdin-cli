@@ -1,7 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import { printDryRunPaths } from '@/cli/commands/common/dryRunPaths.ts';
 import { EXECUTION_FINISHED_WITH_ERRORS, reportFailures } from '@/cli/commands/common/failures.ts';
@@ -148,7 +147,7 @@ export default class DownloadSourcesCommand {
     const downloadUrl = await fileService.getReviewedSourcesDownloadUrl(build.id);
 
     await withDownloadedArchive(downloadUrl, 'crowdin-reviewed-sources-', output, async (archivePath) => {
-      const reviewedFiles = this.readReviewedArchive(archivePath, sourceLanguageId, branch?.name);
+      const reviewedFiles = await this.readReviewedArchive(archivePath, sourceLanguageId, branch?.name);
 
       for (const download of downloads) {
         const content = reviewedFiles.get(`/${download.relativePath}`);
@@ -189,26 +188,22 @@ export default class DownloadSourcesCommand {
    * The reviewed archive nests every file under a `<source_language_id>-REV` directory; strip that
    * prefix so keys line up with the project file paths.
    */
-  private readReviewedArchive(
+  private async readReviewedArchive(
     archivePath: string,
     sourceLanguageId: string,
     branchName: string | undefined,
-  ): Map<string, Uint8Array> {
+  ): Promise<Map<string, File>> {
     const prefix = `${sourceLanguageId}-REV`;
-    const reviewedFiles = new Map<string, Uint8Array>();
+    const reviewedFiles = new Map<string, File>();
 
-    for (const entry of new AdmZip(archivePath).getEntries()) {
-      if (entry.isDirectory) {
-        continue;
-      }
-
-      const name = stripLeadingSlashes(toPosixPath(entry.entryName));
+    for (const [entryName, file] of await new Bun.Archive(Bun.file(archivePath)).files()) {
+      const name = stripLeadingSlashes(toPosixPath(entryName));
 
       if (!name.startsWith(`${prefix}/`)) {
         continue;
       }
 
-      reviewedFiles.set(stripBranchPrefix(name.slice(prefix.length), branchName), entry.getData());
+      reviewedFiles.set(stripBranchPrefix(name.slice(prefix.length), branchName), file);
     }
 
     return reviewedFiles;

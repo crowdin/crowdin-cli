@@ -3,7 +3,6 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from '@crowdin/crowdin-api-client';
 import { ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import DownloadCommand from '@/cli/commands/download/DownloadCommand.ts';
 import CliError from '@/cli/errors/CliError.ts';
@@ -673,9 +672,8 @@ describe('DownloadSourcesCommand', () => {
       spyOn(fileService, 'getReviewedSourcesDownloadUrl').mockResolvedValue('https://example.test/reviewed.zip');
 
       // An archive that contains nothing matching the project file.
-      const zip = new AdmZip();
-      zip.addFile('en-REV/unrelated/other.json', Buffer.from('other'));
-      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(zip.toBuffer()));
+      const zip = new Bun.Archive({ 'en-REV/unrelated/other.json': 'other' }, { format: 'zip' });
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(await zip.bytes()));
 
       await downloadCommand.sourcesAction(createCommandContext({ ...globalOptions, reviewed: true }));
 

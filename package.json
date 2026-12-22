@@ -38,7 +38,6 @@
     "@clack/prompts": "^1.9.0",
     "@crowdin/crowdin-api-client": "^1.60.0",
     "@toon-format/toon": "^4.4.0",
-    "adm-zip": "^0.6.1",
     "commander": "^15.1.0",
     "console-table-printer": "^2.16.4",
     "jose": "^6.3.1",

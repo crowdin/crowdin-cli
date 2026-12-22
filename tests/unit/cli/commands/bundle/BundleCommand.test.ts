@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import AdmZip from 'adm-zip';
 import type { Command } from 'commander';
 import { buildCommand } from '@/cli/builder.ts';
 import BundleCommand from '@/cli/commands/bundle/BundleCommand.ts';
@@ -387,14 +386,10 @@ describe('BundleCommand', () => {
       ...overrides,
     });
 
-    const mockArchive = (entries: Record<string, string> = { 'messages/en.json': '{"hello":"world"}' }) => {
-      const zip = new AdmZip();
+    const mockArchive = async (entries: Record<string, string> = { 'messages/en.json': '{"hello":"world"}' }) => {
+      const zip = new Bun.Archive(entries, { format: 'zip' });
 
-      for (const [name, content] of Object.entries(entries)) {
-        zip.addFile(name, Buffer.from(content));
-      }
-
-      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(zip.toBuffer()));
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(await zip.bytes()));
     };
 
     beforeEach(async () => {
@@ -422,31 +417,57 @@ describe('BundleCommand', () => {
       expect(bundleService.exportBundle).not.toHaveBeenCalled();
     });
 
-    // adm-zip applies canonical()/sanitize() only inside its own extractAllTo/extractEntryTo; the
-    // raw entryName getter this command reads is unsanitized, so the containment check is ours.
-    // adm-zip's *writer* strips '../', so the hostile name is byte-patched in afterwards — 'XX/'
-    // and '../' are the same length, which keeps the local and central headers valid.
-    test('refuses an archive entry that would extract outside the base path', async () => {
-      const zip = new AdmZip();
-      zip.addFile('XX/escaped.json', Buffer.from('{"pwned":true}'));
-      const patched = Buffer.from(
-        zip.toBuffer().toString('binary').replaceAll('XX/escaped.json', '../escaped.json'),
-        'binary',
-      );
+    // Bun's writer would not keep a '../' name, so it is byte-patched in afterwards: 'XX/' and
+    // '../' are the same length, which keeps the local and central headers valid.
+    test('keeps an archive entry named ../ inside the base path', async () => {
+      const zip = new Bun.Archive({ 'XX/escaped.json': '{"pwned":true}' }, { format: 'zip' });
+      const bytes = Buffer.from(await zip.bytes()).toString('binary');
+      const hostile = Buffer.from(bytes.replaceAll('XX/escaped.json', '../escaped.json'), 'binary');
 
-      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(patched));
+      spyOn(globalThis, 'fetch').mockResolvedValue(new Response(hostile));
+
+      const cmd = createBundleCommand(createOutput(textOptions()));
+      await cmd.downloadAction(createCommandContext(textOptions(), ['5']));
+
+      expect(await readFile(path.join(tempRoot, 'escaped.json'), 'utf8')).toBe('{"pwned":true}');
+      await expect(stat(path.join(tempRoot, '..', 'escaped.json'))).rejects.toThrow();
+    });
+
+    // Bun never yields such a name (it strips `../` and rewrites `C:` to `C_` on Windows), so
+    // files() is stubbed to reach the command's own containment check.
+    test('refuses an archive entry that would extract outside the base path', async () => {
+      await mockArchive();
+      spyOn(Bun.Archive.prototype, 'files').mockResolvedValue(
+        new Map([['../escaped.json', new File(['{"pwned":true}'], 'escaped.json')]]),
+      );
 
       const cmd = createBundleCommand(createOutput(textOptions()));
 
       await expect(cmd.downloadAction(createCommandContext(textOptions(), ['5']))).rejects.toThrow(
-        'would be extracted outside the base path',
+        "Archive entry '../escaped.json' would be extracted outside the base path",
       );
-
       await expect(stat(path.join(tempRoot, '..', 'escaped.json'))).rejects.toThrow();
     });
 
+    // On Windows Bun replaces `:` in an entry name with `_`, so a drive letter stays inside the base path.
+    test.if(process.platform === 'win32')(
+      'keeps an archive entry with a drive letter inside the base path',
+      async () => {
+        const zip = new Bun.Archive({ XXXXXXXXXXXXXXX: '{"pwned":true}' }, { format: 'zip' });
+        const bytes = Buffer.from(await zip.bytes()).toString('binary');
+        const hostile = Buffer.from(bytes.replaceAll('XXXXXXXXXXXXXXX', 'C:/escaped.json'), 'binary');
+
+        spyOn(globalThis, 'fetch').mockResolvedValue(new Response(hostile));
+
+        const cmd = createBundleCommand(createOutput(textOptions()));
+        await cmd.downloadAction(createCommandContext(textOptions(), ['5']));
+
+        expect(await readFile(path.join(tempRoot, 'C_', 'escaped.json'), 'utf8')).toBe('{"pwned":true}');
+      },
+    );
+
     test('builds, downloads and extracts the bundle, then removes the archive', async () => {
-      mockArchive();
+      await mockArchive();
 
       const cmd = createBundleCommand(createOutput(textOptions()));
       await cmd.downloadAction(createCommandContext(textOptions(), ['5']));
@@ -462,7 +483,7 @@ describe('BundleCommand', () => {
     });
 
     test('reports build progress on the spinner', async () => {
-      mockArchive();
+      await mockArchive();
 
       bundleService.exportBundle.mockImplementation(async (_bundleId, onProgress) => {
         onProgress?.(30);
@@ -487,7 +508,7 @@ describe('BundleCommand', () => {
     });
 
     test('dryrun lists archive contents without writing files', async () => {
-      mockArchive();
+      await mockArchive();
       const textOutput = createOutput(textOptions({ dryrun: true }));
       const successSpy = spyOn(textOutput, 'success');
       const cmd = createBundleCommand(textOutput);
@@ -499,7 +520,7 @@ describe('BundleCommand', () => {
     });
 
     test('reports extracted paths as a list in a machine format', async () => {
-      mockArchive({ 'messages/en.json': '{}', 'messages/fr.json': '{}' });
+      await mockArchive({ 'messages/en.json': '{}', 'messages/fr.json': '{}' });
       const jsonOutput = createOutput(globalOptions);
       const listSpy = spyOn(jsonOutput, 'list');
       const cmd = createBundleCommand(jsonOutput);
@@ -511,7 +532,7 @@ describe('BundleCommand', () => {
     });
 
     test('keeps the archive with --keep-archive', async () => {
-      mockArchive();
+      await mockArchive();
       const options = textOptions({ keepArchive: true });
       const cmd = createBundleCommand(createOutput(options));
 
@@ -528,7 +549,7 @@ describe('BundleCommand', () => {
     // The path used to go through log(), which prints in text only: --plain printed nothing and
     // json/toon lost the archive from the result entirely.
     test('prints the kept archive path after the extracted files in plain', async () => {
-      mockArchive();
+      await mockArchive();
       const options = { ...globalOptions, output: 'plain', keepArchive: true };
       const cmd = createBundleCommand(createOutput(options));
 
@@ -541,7 +562,7 @@ describe('BundleCommand', () => {
 
     // One document on stdout: the archive used to follow the list as a second json/toon value.
     test('carries the kept archive path in the same list in a machine format', async () => {
-      mockArchive();
+      await mockArchive();
       const options = { ...globalOptions, keepArchive: true };
       const jsonOutput = createOutput(options);
       const listSpy = spyOn(jsonOutput, 'list');
