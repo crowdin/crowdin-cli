@@ -64,6 +64,8 @@ describe('replaceDoubleAsterisk', () => {
       'english/folder/messages_l_english.yml',
       '/%language%/folder/%file_name%_l_%language%.%file_extension%',
     ],
+    ['/src/$lib/**/*.txt', '/out/**/%original_file_name%', 'src/$lib/a/f.txt', '/out/a/%original_file_name%'],
+    ['/src/v{2}/**/*.txt', '/out/**/%original_file_name%', 'src/v{2}/a/f.txt', '/out/a/%original_file_name%'],
   ];
 
   test.each(cases)('source %p translation %p file %p', (source, translation, sourceFile, expected) => {

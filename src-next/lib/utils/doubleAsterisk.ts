@@ -46,14 +46,14 @@ export function replaceDoubleAsterisk(sourcePattern: string, translationPattern:
 
     if (file.includes(node)) {
       const start = file.indexOf(node);
-      file = apacheSubstring(file, start, file.length - 1).replace(new RegExp(regexPath(node)), '');
+      file = apacheSubstring(file, start, file.length - 1).replace(node, '');
     } else if (i === sourceNodes.length - 1) {
       if (node.includes('/')) {
         for (const sourceNode of node.split('/')) {
           const segment = `/${sourceNode}/`;
 
           if (file.includes(segment)) {
-            file = file.replace(new RegExp(regexPath(segment)), '/');
+            file = file.replace(segment, '/');
           } else if (/[*?[\].]/.test(segment)) {
             const lastSep = file.lastIndexOf('/');
             file = lastSep > 0 ? file.substring(0, lastSep) : '';
@@ -69,20 +69,6 @@ export function replaceDoubleAsterisk(sourcePattern: string, translationPattern:
 
   // Replacer function, not a string, so `$&`/`$'`/`$$` in path-derived text stay literal.
   return translationPattern.replaceAll('**', () => file).replace(/\/+/g, '/');
-}
-
-/**
- * Escapes `\ ( ) + [ ]` for use in a regex, leaving `* ? .` as regex metacharacters so the remaining
- * glob chars act as regex.
- */
-function regexPath(path: string): string {
-  return path
-    .replace(/\\/g, '\\\\')
-    .replaceAll('(', '\\(')
-    .replaceAll(')', '\\)')
-    .replaceAll('+', '\\+')
-    .replaceAll('[', '\\[')
-    .replaceAll(']', '\\]');
 }
 
 /**
