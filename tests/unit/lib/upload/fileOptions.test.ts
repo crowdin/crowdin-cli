@@ -139,6 +139,14 @@ describe('%original_path%', () => {
     expect(prepareDest('/out/%original_path%/%original_file_name%', 'app.json')).toBe('out/app.json');
   });
 
+  test.each([
+    ['/out/%original_path%/%original_file_name%', 'src/**/*.json', 'out/src/**/*.json'],
+    ['/out/%original_path%/%file_name%.xml', 'folder_1/**/*.xml', 'out/folder_1/**/*.xml'],
+    ['/out/%original_path%/%original_file_name%', '**/*.json', 'out/**/*.json'],
+  ])('prepareDest(%s) keeps a ** that the source pattern %s brings', (dest, source, expected) => {
+    expect(prepareDest(dest, source)).toBe(expected);
+  });
+
   test('replaceFileDependentPlaceholders resolves it to the parent directory', () => {
     expect(replaceFileDependentPlaceholders('context/%original_path%.md', 'src/nested/app.json')).toBe(
       'context/src/nested.md',

@@ -155,7 +155,8 @@ export function replaceFileDependentPlaceholders(pattern: string, localFilePath:
     }
   });
 
-  if (resolved.includes('**')) {
+  // Only the pattern's own `**`: a source glob passed as `localFilePath` brings one in that must stay.
+  if (pattern.includes('**')) {
     resolved = expandDestDoubleAsterisk(resolved, localFilePath, parsed.dir);
   }
 

@@ -181,4 +181,24 @@ describe('delete obsolete', () => {
     expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
     expect(await mappedPaths()).toEqual(['mapped-project/app.json', 'mapped-project/skip.json']);
   });
+
+  test('deletes obsolete files of a dest group whose %original_path% spans a **', async () => {
+    const uploadArgs = ['upload', 'sources', '--base-path', 'sources_nested'];
+
+    await switchConfig(ctx, 'crowdin-nested-dest');
+    expect(await ctx.runner.run(uploadArgs)).toMatchObject({ exitCode: 0 });
+    const before = await projectFilePaths(ctx);
+    expect(before.filter((filePath) => filePath.startsWith('nested-project/'))).toEqual([
+      'nested-project/nested/a/keep.json',
+      'nested-project/nested/a/stale.json',
+      'nested-project/nested/app.json',
+    ]);
+
+    await clearDir(ctx.workspace, 'sources_nested/nested/a/stale.json');
+
+    expect(await ctx.runner.run([...uploadArgs, '--delete-obsolete'])).toMatchObject({ exitCode: 0 });
+    expect(await projectFilePaths(ctx)).toEqual(
+      before.filter((filePath) => filePath !== 'nested-project/nested/a/stale.json'),
+    );
+  });
 });
