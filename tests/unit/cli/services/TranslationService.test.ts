@@ -213,6 +213,48 @@ describe('TranslationService', () => {
       expect(translationService.buildProjectTranslations()).rejects.toThrow(CliError);
       expect(start).toHaveBeenCalledTimes(1);
     });
+
+    const tooManyBuilds = () => new CrowdinError('Too Many Project Builds', 429, {});
+
+    test('reuses the latest finished matching build and warns on "Too Many Project Builds"', async () => {
+      spyOn(apiClient.translationsApi, 'buildProject').mockRejectedValue(tooManyBuilds());
+      const list = spyOn(apiClient.translationsApi, 'listProjectBuilds').mockResolvedValue({
+        data: [
+          { data: { id: 10, status: 'finished', finishedAt: '2026-12-21T10:00:00Z', attributes: { branchId: 5 } } },
+          { data: { id: 12, status: 'inProgress', finishedAt: null, attributes: { branchId: 5 } } },
+          {
+            data: {
+              id: 13,
+              status: 'finished',
+              finishedAt: '2026-12-21T12:00:00Z',
+              attributes: { branchId: 5, pseudo: true },
+            },
+          },
+          { data: { id: 14, status: 'finished', finishedAt: '2026-12-21T11:00:00Z', attributes: { branchId: 5 } } },
+          { data: { id: 15, status: 'finished', finishedAt: '2026-12-21T13:00:00Z', attributes: { branchId: 9 } } },
+        ],
+      } as never);
+      const check = spyOn(apiClient.translationsApi, 'checkBuildStatus');
+      const warn = spyOn(output, 'warning');
+
+      const result = await translationService.buildProjectTranslations({ branchId: 5 });
+
+      expect(list).toHaveBeenCalledWith(PROJECT_ID, { branchId: 5 });
+      expect(check).not.toHaveBeenCalled();
+      expect(result.id).toBe(14);
+      expect(warn).toHaveBeenCalledWith('Too many project builds; reusing latest finished build (#14)');
+    });
+
+    test('rethrows "Too Many Project Builds" when no reusable finished build exists', async () => {
+      spyOn(apiClient.translationsApi, 'buildProject').mockRejectedValue(tooManyBuilds());
+      spyOn(apiClient.translationsApi, 'listProjectBuilds').mockResolvedValue({ data: [] } as never);
+      const warn = spyOn(output, 'warning');
+
+      await expect(translationService.buildProjectTranslations()).rejects.toThrow(
+        'Failed to build project translations. Too Many Project Builds',
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 
   describe('buildProjectFileTranslation', () => {
