@@ -1059,6 +1059,96 @@ describe('DownloadTranslationsCommand', () => {
       expect(await Bun.file(join(tempDir, 'out/fr-FR/secret.json')).exists()).toBe(false);
     });
 
+    describe('--all with a dest group', () => {
+      const destGroup = {
+        source: '/src/**/*.json',
+        translation: '/out/%locale%/%original_path%/%original_file_name%',
+        dest: '/root/%original_path%/%original_file_name%',
+      };
+      const flatDestGroup = {
+        source: '/resources/en/*.json',
+        translation: '/out/%locale%/%original_path%/%original_file_name%',
+        dest: '/uploaded/%original_file_name%',
+      };
+
+      test('keeps the local path of a source that is also on disk', async () => {
+        await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
+        mockBuildAndDownload([language('fr', 'fr-FR')]);
+        spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+          data: [{ data: { id: 1, path: '/uploaded/messages.json' } }],
+        } as never);
+        mockZipEntries([{ entryName: 'out/fr-FR/uploaded/messages.json', content: 'translated' }]);
+
+        commandContext = createCommandContext({ ...globalOptions, all: true });
+
+        await createCommandFor({ ...config, files: [flatDestGroup] }).translationsAction(commandContext);
+
+        expect(await Bun.file(join(tempDir, 'out/fr-FR/resources/en/messages.json')).text()).toBe('translated');
+        expect(await Bun.file(join(tempDir, 'out/fr-FR/uploaded/messages.json')).exists()).toBe(false);
+      });
+
+      test('maps a server-only source back to its local path', async () => {
+        await Bun.write(join(tempDir, 'src/a/messages.json'), '{}');
+        mockBuildAndDownload([language('fr', 'fr-FR')]);
+        spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+          data: [
+            { data: { id: 1, path: '/root/src/a/messages.json' } },
+            { data: { id: 2, path: '/root/src/b/other.json' } },
+          ],
+        } as never);
+        mockZipEntries([
+          { entryName: 'out/fr-FR/root/src/a/messages.json', content: 'local' },
+          { entryName: 'out/fr-FR/root/src/b/other.json', content: 'server-only' },
+        ]);
+
+        commandContext = createCommandContext({ ...globalOptions, all: true });
+
+        await createCommandFor({ ...config, files: [destGroup] }).translationsAction(commandContext);
+
+        expect(await Bun.file(join(tempDir, 'out/fr-FR/src/b/other.json')).text()).toBe('server-only');
+      });
+
+      test('dry-run still skips languages excluded server-side for a server-only source', async () => {
+        await Bun.write(join(tempDir, 'src/a/messages.json'), '{}');
+        mockBuildAndDownload([language('fr', 'fr-FR'), language('de', 'de-DE')]);
+        spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+          data: [
+            { data: { id: 1, path: '/root/src/a/messages.json' } },
+            { data: { id: 2, path: '/root/src/b/other.json', excludedTargetLanguages: ['fr'] } },
+          ],
+        } as never);
+        const list = spyOn(output, 'list');
+
+        commandContext = createCommandContext({ ...globalOptions, all: true, dryrun: true });
+
+        await createCommandFor({ ...config, files: [destGroup] }).translationsAction(commandContext);
+
+        expect(list).toHaveBeenCalledWith(
+          ['out/de-DE/src/a/messages.json', 'out/de-DE/src/b/other.json', 'out/fr-FR/src/a/messages.json'],
+          expect.anything(),
+        );
+      });
+
+      test('dry-run looks up excluded languages by project path when the local path cannot be rebuilt', async () => {
+        mockBuildAndDownload([language('fr', 'fr-FR'), language('de', 'de-DE')]);
+        spyOn(apiClient.sourceFilesApi, 'listProjectFiles').mockResolvedValue({
+          data: [{ data: { id: 1, path: '/app/pre-x.json', excludedTargetLanguages: ['fr'] } }],
+        } as never);
+        const list = spyOn(output, 'list');
+
+        commandContext = createCommandContext({ ...globalOptions, all: true, dryrun: true });
+
+        const group = {
+          source: '/src/**/*.json',
+          translation: '/out/%locale%/%original_file_name%',
+          dest: '/app/pre-%original_file_name%',
+        };
+        await createCommandFor({ ...config, files: [group] }).translationsAction(commandContext);
+
+        expect(list).toHaveBeenCalledWith(['out/de-DE/pre-x.json'], expect.anything());
+      });
+    });
+
     test('pseudo maps all target languages, ignoring export_languages', async () => {
       await Bun.write(join(tempDir, 'resources/en/messages.json'), '{}');
       mockBuildAndDownload([language('fr', 'fr-FR'), language('de', 'de-DE')]);
