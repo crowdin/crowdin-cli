@@ -54,7 +54,7 @@ export class FileService {
       update;
 
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       await this.apiClient.sourceFilesApi.updateOrRestoreFile(
         this.projectId,
         fileId,
@@ -128,7 +128,7 @@ export class FileService {
       this.output,
       'projectFiles',
       { start: 'Fetching project files', stop: 'Project files fetched', fail: 'Failed to fetch project files' },
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       () => this.apiClient.sourceFilesApi.withFetchAll().listProjectFiles(
         this.projectId,
         {

@@ -14,9 +14,9 @@ import { authorizeViaBrowser } from '@/cli/utils/browserAuth.ts';
 import { expandTilde } from '@/cli/utils/localPath.ts';
 import { buildUserAgent } from '@/cli/utils/userAgent.ts';
 import { withSpinner } from '@/cli/utils/withSpinner.ts';
+import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl, normalizeBaseUrl } from '@/lib/config.ts';
 import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import { generate } from '@/lib/config/yamlGenerator.ts';
-import { INVALID_BASE_URL_MESSAGE, isCrowdinBaseUrl, normalizeBaseUrl } from '@/lib/config.ts';
 import patterns, { validTranslationPattern } from '@/lib/export/patterns.ts';
 import { DEFAULT_IDENTITY_FILE, getIdentityFilePath, saveCredentials } from '@/lib/identityFiles.ts';
 import {
@@ -309,7 +309,7 @@ export default class InitCommand {
     let projectId = options.projectId || null;
 
     if (projectId === null) {
-      // biome-ignore format: manual formatting looks better
+      // prettier-ignore
       const projects = await apiClient
         .projectsGroupsApi
         .withFetchAll()

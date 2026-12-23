@@ -12,8 +12,8 @@ import type {
 import CliError from '@/cli/errors/CliError.ts';
 import { toCliError } from '@/cli/errors/toCliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat } from '@/cli/output/format.ts';
 import { type Output, resolveOutputFormat } from '@/cli/output.ts';
+import { isMachineFormat } from '@/cli/output/format.ts';
 import type { ProjectFilePath } from '@/cli/services/file/FileService.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import {
@@ -39,8 +39,8 @@ import {
 } from './options.ts';
 import {
   type ContextChange,
-  type ContextStats,
   contextChangeView,
+  type ContextStats,
   contextStatusByFilePlainView,
   contextStatusByFileTable,
   contextStatusFooter,

@@ -5,7 +5,7 @@ import { expectFailure } from '../helpers/cli.ts';
 import { resolveEnv } from '../helpers/env.ts';
 import { clearDir, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { restoreConfig, type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { restoreConfig, setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 const { isEnterprise } = resolveEnv();
 

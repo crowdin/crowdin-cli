@@ -58,7 +58,6 @@ export function startBrowserAuthorization(
 ): Promise<BrowserAuthorization> {
   return new Promise<BrowserAuthorization>((resolve, reject) => {
     let server: ReturnType<typeof Bun.serve>;
-    let timeout: ReturnType<typeof setTimeout>;
 
     try {
       server = Bun.serve({
@@ -76,7 +75,7 @@ export function startBrowserAuthorization(
             try {
               resolve(parseCallback(url.searchParams));
 
-              // biome-ignore format: one argument per line
+              // prettier-ignore
               return new Response(
                 authenticationPage('You have successfully authenticated.'),
                 { headers: { 'Content-Type': 'text/html' } },
@@ -84,7 +83,7 @@ export function startBrowserAuthorization(
             } catch (error) {
               reject(error);
 
-              // biome-ignore format: one argument per line
+              // prettier-ignore
               return new Response(
                 authenticationPage('Something went wrong.'),
                 { headers: { 'Content-Type': 'text/html' } }
@@ -110,7 +109,7 @@ export function startBrowserAuthorization(
       return;
     }
 
-    timeout = setTimeout(() => {
+    const timeout = setTimeout(() => {
       server.stop();
       reject(
         new CliError(

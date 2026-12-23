@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers the machine-translation paths of `auto-translate`; validation and selection flags live in `auto-translate.test.ts`.

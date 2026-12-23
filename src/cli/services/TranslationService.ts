@@ -123,7 +123,7 @@ export class TranslationService {
    */
   async buildProjectFileTranslation(fileId: number, targetLanguageId: string): Promise<string> {
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.apiClient.translationsApi.buildProjectFileTranslation(
         this.projectId,
         fileId,

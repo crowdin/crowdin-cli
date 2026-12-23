@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { decode } from '@toon-format/toon';
 import { expectFailure } from '../helpers/cli.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers `language list` (`cli/commands/language/LanguageCommand.ts`): the `--code` matrix, the

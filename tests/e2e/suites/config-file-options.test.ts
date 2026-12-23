@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers the per-file config keys that reach the API as a file's `exportOptions` / `importOptions`

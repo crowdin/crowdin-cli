@@ -4,7 +4,7 @@ import { decode } from '@toon-format/toon';
 import { expectFailure } from '../helpers/cli.ts';
 import { findTmId } from '../helpers/lookup.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /** Crowdin.com auto-creates a TM named after every project. */
 function defaultTmName(ctx: SuiteContext): string {

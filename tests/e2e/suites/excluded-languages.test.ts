@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { clearDir, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /** Run before a config switch, so the next `upload sources` recreates every file under the new group(s). */
 async function deleteAllProjectFiles(ctx: SuiteContext): Promise<void> {

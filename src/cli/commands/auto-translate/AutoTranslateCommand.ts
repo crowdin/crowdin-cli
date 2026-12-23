@@ -12,8 +12,8 @@ import type {
 import CliError from '@/cli/errors/CliError.ts';
 import ValidationError from '@/cli/errors/ValidationError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat } from '@/cli/output/format.ts';
 import type { Output } from '@/cli/output.ts';
+import { isMachineFormat } from '@/cli/output/format.ts';
 import type { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
 import type { LabelService } from '@/cli/services/LabelService.ts';
 import type { PreTranslationStatus, TranslationService } from '@/cli/services/TranslationService.ts';
@@ -553,7 +553,7 @@ export default class AutoTranslateCommand {
   ): Promise<void> {
     if (!verbose || format === 'plain') {
       if (isMachineFormat(format)) {
-        // biome-ignore format: one argument per line
+        // prettier-ignore
         output.item(
           { identifier: status.identifier, status: status.status ?? 'finished' },
           autoTranslationView,

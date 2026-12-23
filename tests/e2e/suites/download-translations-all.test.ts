@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { clearDir, expectFilesExist, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * `--keep-archive` prints `Archive saved to <config.basePath>/<name>`, and `basePath` is absolute, so

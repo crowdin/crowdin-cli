@@ -72,7 +72,7 @@ describe('CommentCommand', () => {
   describe('addAction', () => {
     test('adds a comment and outputs it', async () => {
       const cmd = createCommentCommand();
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const commandContext = createCommandContext(
         { ...globalOptions, stringId: 42, language: 'uk', type: 'comment' },
         ['Hello world'],

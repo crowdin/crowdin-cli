@@ -7,8 +7,8 @@ import { normalize } from '../helpers/normalize.ts';
 import {
   createExtraProject,
   restoreConfig,
-  type SuiteContext,
   setupSuite,
+  type SuiteContext,
   switchConfig,
   teardownSuite,
 } from '../helpers/suite.ts';

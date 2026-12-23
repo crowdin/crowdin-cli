@@ -20,8 +20,8 @@ import type {
 } from '@/cli/di/services.ts';
 import CliError from '@/cli/errors/CliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { Output } from '@/cli/output.ts';
+import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { TranslationService } from '@/cli/services/TranslationService.ts';
 import { withDownloadedArchive } from '@/cli/utils/downloadToFile.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';

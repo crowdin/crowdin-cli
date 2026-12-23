@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { captureAndClear, expectRestored } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Ten file groups,

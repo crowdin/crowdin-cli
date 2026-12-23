@@ -30,7 +30,7 @@
  */
 
 // CSI/SGR escape sequences plus standalone ESC-prefixed control sequences.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching terminal control codes is the point.
+// eslint-disable-next-line no-control-regex -- matching terminal control codes is the point.
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 // Zero-width space/non-joiner/joiner (U+200B–U+200D) and BOM (U+FEFF).
 const INVISIBLE = /[\u200B-\u200D\uFEFF]/g;
@@ -141,7 +141,7 @@ function collapseProgress(lines: string[]): string[] {
 function sortReportBlocks(lines: string[]): string[] {
   const result: string[] = [];
 
-  for (let i = 0; i < lines.length; ) {
+  for (let i = 0; i < lines.length;) {
     if (!(lines[i] as string).startsWith('\t') || (lines[i] as string).startsWith('\t\t')) {
       result.push(lines[i] as string);
       i++;
@@ -173,7 +173,7 @@ function sortReportBlocks(lines: string[]): string[] {
 function sortWithinRuns(lines: string[]): string[] {
   const result: string[] = [];
 
-  for (let start = 0; start < lines.length; ) {
+  for (let start = 0; start < lines.length;) {
     const key = groupKey(lines[start] as string);
     let end = start + 1;
 

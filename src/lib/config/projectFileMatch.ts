@@ -45,7 +45,6 @@ export function globToRegex(pattern: string): string {
     }
 
     // Escape regex metacharacters so the rest of the pattern matches literally.
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: not a template literal so no error here
     if ('.+^${}()|[]\\'.includes(char)) {
       result += `\\${char}`;
       continue;

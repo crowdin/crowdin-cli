@@ -15,7 +15,7 @@ export class CommentService {
     issueType?: StringCommentsModel.IssueType;
   }): Promise<StringCommentsModel.StringComment> {
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.client.stringCommentsApi.addStringComment(
         this.projectId,
         {
@@ -40,7 +40,7 @@ export class CommentService {
     status?: StringCommentsModel.IssueStatus;
   }): Promise<StringCommentsModel.StringComment[]> {
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.client.stringCommentsApi.withFetchAll().listStringComments(
         this.projectId,
         {
@@ -59,7 +59,7 @@ export class CommentService {
 
   async resolve(id: number): Promise<StringCommentsModel.StringComment> {
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.client.stringCommentsApi.editStringComment(
         this.projectId,
         id,

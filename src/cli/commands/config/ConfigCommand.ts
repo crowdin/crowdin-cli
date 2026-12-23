@@ -9,10 +9,10 @@ import ValidationError from '@/cli/errors/ValidationError.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import FileNotFoundError from '@/lib/common/errors/FileNotFoundError.ts';
+import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
-import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { getCommonPath, stripLeadingSlashes } from '@/lib/utils/path.ts';
 
@@ -131,7 +131,7 @@ export default class ConfigCommand {
     // de-duplicated. Iterating the deduped union of sources instead would collapse a file matched by
     // two groups into whichever group came first.
     for (const patterns of config.files) {
-      // biome-ignore format: manual formatting looks better
+      // prettier-ignore
       const sourceFilePaths = sourceFileLoader.getFilePathsForPattern(
         patterns.source,
         patterns.ignore,

@@ -184,7 +184,7 @@ export default class AppCommand {
     const methods = await appService.listMethods(app);
 
     if (path === undefined) {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       output.list(
         methods,
         options.verbose ? methodVerboseView : methodView,

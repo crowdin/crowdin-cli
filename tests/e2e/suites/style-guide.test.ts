@@ -5,7 +5,7 @@ import { decode } from '@toon-format/toon';
 import { expectFailure } from '../helpers/cli.ts';
 import { findStyleGuideId } from '../helpers/lookup.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /** Far outside the account's id range, so the API answers 404 rather than someone's guide. */
 const MISSING_STYLE_GUIDE_ID = 999999999;

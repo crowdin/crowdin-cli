@@ -16,14 +16,14 @@ import type {
 import CliError from '@/cli/errors/CliError.ts';
 import WrongLanguageError from '@/cli/errors/WrongLanguageError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
+import type { Output } from '@/cli/output.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import { UploadStatus } from '@/cli/output/UploadStatus.ts';
-import type { Output } from '@/cli/output.ts';
 import type { StorageService } from '@/cli/services/StorageService.ts';
 import type { ImportProgress } from '@/cli/services/TranslationService.ts';
+import { assertFilesConfigured, type Config, isMultilingualFile } from '@/lib/config.ts';
 import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
-import { assertFilesConfigured, type Config, isMultilingualFile } from '@/lib/config.ts';
 import { containsLanguagePlaceholder } from '@/lib/export/languagePlaceholders.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { isStringsBasedProject } from '@/lib/project/type.ts';

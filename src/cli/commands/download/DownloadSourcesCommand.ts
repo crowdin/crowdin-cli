@@ -9,13 +9,13 @@ import type { GetBranchService, GetConfig, GetFileService, GetOutput, GetProject
 import CliError from '@/cli/errors/CliError.ts';
 import { toCliError } from '@/cli/errors/toCliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { Output } from '@/cli/output.ts';
+import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { FileService } from '@/cli/services/file/FileService.ts';
 import { downloadToFile, withDownloadedArchive } from '@/cli/utils/downloadToFile.ts';
+import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesManagerSourceFile, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
-import { assertFilesConfigured, type Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { FILE_MANAGEMENT_UNAVAILABLE, isStringsBasedProject } from '@/lib/project/type.ts';
@@ -226,7 +226,7 @@ export default class DownloadSourcesCommand {
 
     for (const patterns of config.files) {
       const searchPattern = patterns.dest ?? patterns.source;
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const isIgnored = new IgnoreMatcher(
         patterns.ignore,
         {

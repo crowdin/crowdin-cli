@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { capturedContent, clearDir, expectFilesExist } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 describe('full CLI project workflow', () => {
   let ctx: SuiteContext;

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { expectFilesExist } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { renderFixture, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { renderFixture, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * The fixture's `crowdin.yml` carries no credentials at all: they come from `identity.yml`, passed

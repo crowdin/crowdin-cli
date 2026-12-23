@@ -3,7 +3,7 @@ import { decode } from '@toon-format/toon';
 import { expectFailure } from '../helpers/cli.ts';
 import { findBranch } from '../helpers/lookup.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { createExtraProject, runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { createExtraProject, runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers the `branch` command itself (`cli/commands/branch/BranchCommand.ts`). `branches.test.ts`

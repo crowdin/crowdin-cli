@@ -80,7 +80,7 @@ export class ScreenshotService {
   async replaceLabels(id: number, labelIds: number[]): Promise<ScreenshotView> {
     try {
       // labelIds is not part of the update form, only the patch one
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.client.screenshotsApi.editScreenshot(
         this.projectId,
         id,

@@ -7,8 +7,8 @@ import {
   createExtraProject,
   restoreConfig,
   runJson,
-  type SuiteContext,
   setupSuite,
+  type SuiteContext,
   switchConfig,
   teardownSuite,
 } from '../helpers/suite.ts';

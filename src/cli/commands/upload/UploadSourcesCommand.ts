@@ -25,17 +25,17 @@ import CliError from '@/cli/errors/CliError.ts';
 import FileExistsError from '@/cli/errors/FileExistsError.ts';
 import FileInUpdateError from '@/cli/errors/FileInUpdateError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
+import type { Output } from '@/cli/output.ts';
 import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import { UploadStatus } from '@/cli/output/UploadStatus.ts';
-import type { Output } from '@/cli/output.ts';
 import type { BranchService } from '@/cli/services/BranchService.ts';
 import type { DirectoryService } from '@/cli/services/DirectoryService.ts';
 import type { FileService } from '@/cli/services/file/FileService.ts';
 import { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
 import type { StorageService } from '@/cli/services/StorageService.ts';
 import type { StringService } from '@/cli/services/StringService.ts';
-import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { assertFilesConfigured, type Config } from '@/lib/config.ts';
+import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { hasManagerAccess } from '@/lib/project/access.ts';
 import { isStringsBasedProject } from '@/lib/project/type.ts';
 import {
@@ -291,7 +291,7 @@ export default class UploadSourcesCommand {
     const sourceFileLoader = new SourceFileLoader(config);
 
     return config.files.map((patterns) => {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const { filePaths, ignoredFilePaths } = sourceFileLoader.scanPattern(
         patterns.source,
         patterns.ignore,
@@ -463,7 +463,7 @@ export default class UploadSourcesCommand {
 
     const srxStorageId = await upload.srxStorageIdPromise;
     const storage = await run.storageService.addStorage(localFile);
-    // biome-ignore format: one argument per line
+    // prettier-ignore
     const changedSettings = changedFileSettings(
       projectFile,
       {
@@ -473,7 +473,7 @@ export default class UploadSourcesCommand {
     );
 
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       await run.fileService.updateProjectFile(
         projectFile.id,
         storage.id,

@@ -4,7 +4,7 @@ import { resolveEnv } from '../helpers/env.ts';
 import { clearDir, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
 import { createApiClient } from '../helpers/project.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 const DOTHRAKI_LANGUAGE: LanguagesModel.AddLanguageRequest = {
   name: 'Dothraki',
