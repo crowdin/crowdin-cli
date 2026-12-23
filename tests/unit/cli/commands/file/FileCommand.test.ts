@@ -515,7 +515,7 @@ describe('FileCommand', () => {
 
       await fileCommand.uploadAction(commandContext);
 
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       expect(updateProjectFile).toHaveBeenCalledWith(
         42,
         99,
@@ -754,7 +754,7 @@ describe('FileCommand', () => {
 
     await fileCommand.uploadAction(commandContext);
 
-    // biome-ignore format: one argument per line
+    // prettier-ignore
     expect(importProjectTranslation).toHaveBeenCalledWith(
       99,
       40,

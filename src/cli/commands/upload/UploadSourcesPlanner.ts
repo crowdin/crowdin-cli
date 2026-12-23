@@ -1,9 +1,9 @@
 import path from 'node:path';
 import type { LanguagesModel, ProjectsGroupsModel, SourceFilesModel } from '@crowdin/crowdin-api-client';
 import type { ProjectFileIndex } from '@/cli/services/file/ProjectFileIndex.ts';
+import type { Config } from '@/lib/config.ts';
 import IgnoreMatcher from '@/lib/config/IgnoreMatcher.ts';
 import { matchesExportPattern, matchesSourcePattern } from '@/lib/config/projectFileMatch.ts';
-import type { Config } from '@/lib/config.ts';
 import { getExportPattern } from '@/lib/download/projectTranslations.ts';
 import { prepareDest } from '@/lib/upload/fileOptions.ts';
 import { stripBranchPrefix, stripLeadingSlashes, toProjectPath } from '@/lib/utils/path.ts';
@@ -150,7 +150,7 @@ export class UploadSourcesPlanner {
 
     const managedGroups = groups.map(({ patterns, ignoredProjectPaths }) => {
       const ignoredPaths = new Set(ignoredProjectPaths.map(toProjectPath));
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const matchesIgnore = new IgnoreMatcher(
         patterns.ignore,
         {

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { SourceFilesModel, type SourceStringsModel } from '@crowdin/crowdin-api-client';
-import { replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
 import type { Config } from '@/lib/config.ts';
+import { replaceUnaryAsterisk } from '@/lib/config/projectFileMatch.ts';
 import { fileExtension, fileName, originalFileName, originalPath } from '@/lib/export/patterns.ts';
 import { sameItems } from '@/lib/utils/array.ts';
 import { expandDestDoubleAsterisk, replaceDoubleAsterisk } from '@/lib/utils/doubleAsterisk.ts';

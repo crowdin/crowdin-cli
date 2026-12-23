@@ -423,7 +423,7 @@ describe('GlossaryCommand', () => {
       await writeFile(csvFile, 'term_en,description_en');
 
       await glossaryCommand.uploadAction(
-        // biome-ignore format: one argument per line
+        // prettier-ignore
         createCommandContext(
           { id: 42, scheme: ['term_en=0', 'description_en=1'], firstLineContainsHeader: true },
           [csvFile],

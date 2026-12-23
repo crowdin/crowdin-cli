@@ -20,8 +20,8 @@ import {
   language as languageOption,
   scheme as schemeOption,
   sourceLanguageId as sourceLanguageIdOption,
-  TM_FORMATS,
   targetLanguageId as targetLanguageIdOption,
+  TM_FORMATS,
   to as toOption,
 } from './options.ts';
 

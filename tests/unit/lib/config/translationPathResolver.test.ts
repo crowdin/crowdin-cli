@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
-
 import { ConfigSchema } from '@/lib/config.ts';
+import { resolveTranslationPath } from '@/lib/config/translationPathResolver.ts';
 import { resolveProjectPath } from '@/lib/upload/fileOptions.ts';
 
 describe('translation path resolver', () => {

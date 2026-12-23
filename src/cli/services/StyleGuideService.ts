@@ -38,7 +38,7 @@ export class StyleGuideService {
 
   async replaceFile(id: number, storageId: number): Promise<StyleGuidesModel.StyleGuide> {
     try {
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       const response = await this.apiClient.styleGuidesApi.editStyleGuide(
         id,
         [

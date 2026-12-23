@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { expectFilesExist } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers `file upload` / `download` / `delete` (`cli/commands/file/FileCommand.ts`).

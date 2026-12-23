@@ -141,7 +141,7 @@ function collapseProgress(lines: string[]): string[] {
 function sortReportBlocks(lines: string[]): string[] {
   const result: string[] = [];
 
-  for (let i = 0; i < lines.length; ) {
+  for (let i = 0; i < lines.length;) {
     if (!(lines[i] as string).startsWith('\t') || (lines[i] as string).startsWith('\t\t')) {
       result.push(lines[i] as string);
       i++;
@@ -173,7 +173,7 @@ function sortReportBlocks(lines: string[]): string[] {
 function sortWithinRuns(lines: string[]): string[] {
   const result: string[] = [];
 
-  for (let start = 0; start < lines.length; ) {
+  for (let start = 0; start < lines.length;) {
     const key = groupKey(lines[start] as string);
     let end = start + 1;
 

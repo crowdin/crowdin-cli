@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { TextOutput } from '@/cli/output/TextOutput.ts';
 import { createOutput, getOutputFormatFromArgs, type View } from '@/cli/output.ts';
+import { TextOutput } from '@/cli/output/TextOutput.ts';
 
 describe('getOutputFormat', () => {
   test('defaults to text when no output flag is present', () => {

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { buildApiUrl } from '@/lib/organization/credentials.ts';
 import { expectFailure } from '../helpers/cli.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers `app list` / `app install` / `app uninstall` (`cli/commands/app/AppCommand.ts`).

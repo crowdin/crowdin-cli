@@ -4,7 +4,7 @@ import { decode } from '@toon-format/toon';
 import { expectFailure } from '../helpers/cli.ts';
 import { clearDir, expectFilesExist, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * The mismatch is manufactured: `sources/java.properties` is created straight through the API, so it

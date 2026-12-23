@@ -76,7 +76,7 @@ export function startBrowserAuthorization(
             try {
               resolve(parseCallback(url.searchParams));
 
-              // biome-ignore format: one argument per line
+              // prettier-ignore
               return new Response(
                 authenticationPage('You have successfully authenticated.'),
                 { headers: { 'Content-Type': 'text/html' } },
@@ -84,7 +84,7 @@ export function startBrowserAuthorization(
             } catch (error) {
               reject(error);
 
-              // biome-ignore format: one argument per line
+              // prettier-ignore
               return new Response(
                 authenticationPage('Something went wrong.'),
                 { headers: { 'Content-Type': 'text/html' } }

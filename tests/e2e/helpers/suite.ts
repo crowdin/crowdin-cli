@@ -6,8 +6,8 @@ import { renderConfig, writeConfig } from './config.ts';
 import type { E2eEnv } from './env.ts';
 import { resolveEnv } from './env.ts';
 import {
-  type CreateProjectOptions,
   createApiClient,
+  type CreateProjectOptions,
   createTestProject,
   deleteTestProject,
   SYNTHETIC_PROJECT,

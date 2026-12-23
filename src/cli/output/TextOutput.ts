@@ -6,8 +6,8 @@ import {
   S_INFO,
   S_SUCCESS,
   S_WARN,
-  type SpinnerResult,
   spinner,
+  type SpinnerResult,
   unicode,
 } from '@clack/prompts';
 import { Table } from 'console-table-printer';

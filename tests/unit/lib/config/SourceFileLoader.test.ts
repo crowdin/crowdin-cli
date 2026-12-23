@@ -3,8 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LanguagesModel, ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
-import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 import { type Config, ConfigSchema } from '@/lib/config.ts';
+import SourceFileLoader from '@/lib/config/SourceFileLoader.ts';
 
 function buildConfig(
   basePath: string,
@@ -93,7 +93,7 @@ describe('SourceFileLoader', () => {
     test.each(['^', '!'])('excludes the set from an ignore pattern with %s', (negation) => {
       const loader = new SourceFileLoader(buildConfig(tempDir, {}));
 
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       expect(
         loader.getFilePathsForPattern('/src/*/test.json', [`/src/[${negation}a]/test.json`], noLanguages)
       ).toEqual([

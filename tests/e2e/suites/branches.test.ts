@@ -3,7 +3,7 @@ import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { clearDir, expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, switchConfig, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, switchConfig, teardownSuite } from '../helpers/suite.ts';
 
 describe('branches', () => {
   let ctx: SuiteContext;

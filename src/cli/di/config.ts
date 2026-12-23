@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import { assertProjectConfigured, type Config, type ProjectConfig } from '@/lib/config.ts';
-import { checkResolvedConfig, type LoadedConfig, loadConfig, resolveConfigPath } from '../config.ts';
+import { checkResolvedConfig, loadConfig, type LoadedConfig, resolveConfigPath } from '../config.ts';
 import type { ConfigOptions, GlobalOptions } from '../options.ts';
 import type { GetOutput } from './services.ts';
 

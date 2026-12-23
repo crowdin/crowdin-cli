@@ -13,8 +13,8 @@ import type {
 import CliError from '@/cli/errors/CliError.ts';
 import ValidationError from '@/cli/errors/ValidationError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isStructuredFormat } from '@/cli/output/format.ts';
 import type { View } from '@/cli/output.ts';
+import { isStructuredFormat } from '@/cli/output/format.ts';
 import type { FileService, ProjectFilePath } from '@/cli/services/file/FileService.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import { parseNumericId, toArray } from '@/cli/utils/parsing.ts';

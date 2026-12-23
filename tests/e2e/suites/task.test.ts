@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { expectFailure } from '../helpers/cli.ts';
 import { resolveEnv } from '../helpers/env.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers `task list` / `task add` (`cli/commands/task/TaskCommand.ts`).

@@ -1,8 +1,8 @@
 import type { LanguagesModel, ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
 import {
   androidCode,
-  languageId,
   language as languagePattern,
+  languageId,
   languagePatterns,
   locale,
   localeWithUnderscore,

@@ -15,7 +15,7 @@ export default class SourceFileLoader {
 
     for (const patterns of this.config.files) {
       filePaths.push(
-        // biome-ignore format: one argument per line
+        // prettier-ignore
         ...this.getFilePathsForPattern(
           patterns.source,
           patterns.ignore,

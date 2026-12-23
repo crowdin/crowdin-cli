@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { clearDir, expectFilesExist, expectFilesMatch, listFilesRecursively } from '../helpers/files.ts';
 import { projectFilePaths } from '../helpers/lookup.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Exercises upload

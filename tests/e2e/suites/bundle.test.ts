@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * `bundle browse` is not covered, for the reason `project browse` is not: `browseAction` calls

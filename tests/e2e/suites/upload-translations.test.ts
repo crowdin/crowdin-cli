@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { expectFailure } from '../helpers/cli.ts';
 import { translationCount } from '../helpers/lookup.ts';
-import { createExtraProject, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { createExtraProject, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers the flags `upload translations` owns (`cli/commands/upload/UploadTranslationsCommand.ts`):

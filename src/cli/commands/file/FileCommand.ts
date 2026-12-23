@@ -23,8 +23,8 @@ import FileInUpdateError from '@/cli/errors/FileInUpdateError.ts';
 import { toCliError } from '@/cli/errors/toCliError.ts';
 import WrongLanguageError from '@/cli/errors/WrongLanguageError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { Output, View } from '@/cli/output.ts';
+import { isMachineFormat, isStructuredFormat } from '@/cli/output/format.ts';
 import type { DirectoryService } from '@/cli/services/DirectoryService.ts';
 import type { StorageService } from '@/cli/services/StorageService.ts';
 import type { ImportProgress } from '@/cli/services/TranslationService.ts';
@@ -296,7 +296,7 @@ export default class FileCommand {
 
     if (options.autoUpdate === false) {
       output.info(`Project already contains the file '${fileFullPath}'`);
-      // biome-ignore format: one argument per line
+      // prettier-ignore
       this.reportUploaded(
         output,
         options,

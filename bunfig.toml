@@ -2,3 +2,10 @@
 preload = ["./tests/setup.ts"]
 coverageReporter = ["text", "lcov"]
 coverageSkipTestFiles = true
+
+[fmt]
+printWidth = 120
+singleQuote = true
+
+[fmt.sortImports]
+newlinesBetween = false

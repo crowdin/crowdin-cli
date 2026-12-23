@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { findFileId, translationCount } from '../helpers/lookup.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers the `update_option` config key (`UPDATE_OPTION_MAP` in `lib/config.ts`). Unlike the other

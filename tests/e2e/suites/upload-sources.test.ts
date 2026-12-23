@@ -4,8 +4,8 @@ import { expectFailure } from '../helpers/cli.ts';
 import {
   createExtraProject,
   runJson,
-  type SuiteContext,
   setupSuite,
+  type SuiteContext,
   switchConfig,
   teardownSuite,
 } from '../helpers/suite.ts';

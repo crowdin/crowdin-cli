@@ -7,8 +7,8 @@ import type { GetBundleService, GetConfig, GetLabelService, GetOutput } from '@/
 import CliError from '@/cli/errors/CliError.ts';
 import NotFoundError from '@/cli/errors/NotFoundError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
-import { isMachineFormat } from '@/cli/output/format.ts';
 import { colors, type View } from '@/cli/output.ts';
+import { isMachineFormat } from '@/cli/output/format.ts';
 import type { AddBundlePayload, BundleView } from '@/cli/services/BundleService.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import { downloadToFile } from '@/cli/utils/downloadToFile.ts';

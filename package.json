@@ -27,9 +27,9 @@
     "test:coverage": "bun test --coverage tests/unit/ tests/e2e/helpers/",
     "test:e2e": "bun test tests/e2e/suites/ --timeout 120000 --parallel=4",
     "docs": "bun run src/scripts/generate-docs.ts",
-    "format": "biome format --write",
-    "lint": "biome check",
-    "fix": "biome check --write",
+    "format": "bun fmt 'src/**/*.ts' 'tests/**/*.ts' 'packages/npm/cli/bin/*.js'",
+    "lint": "bun run format --check && biome lint",
+    "fix": "biome lint --write && bun run format",
     "knip": "knip-bun",
     "prepare": "husky"
   },
@@ -45,7 +45,7 @@
     "zod": "^4.6.7"
   },
   "lint-staged": {
-    "*.ts": "biome check --write --no-errors-on-unmatched"
+    "{src,tests}/**/*.ts": ["biome lint --write", "bun fmt"]
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

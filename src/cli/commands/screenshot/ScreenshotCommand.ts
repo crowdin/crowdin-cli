@@ -16,9 +16,9 @@ import type {
 } from '@/cli/di/services.ts';
 import CliError from '@/cli/errors/CliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
+import { colors, type View } from '@/cli/output.ts';
 import { isStructuredFormat } from '@/cli/output/format.ts';
 import { UploadStatus } from '@/cli/output/UploadStatus.ts';
-import { colors, type View } from '@/cli/output.ts';
 import type { ScreenshotView } from '@/cli/services/ScreenshotService.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import { parseNumericId, toArray } from '@/cli/utils/parsing.ts';

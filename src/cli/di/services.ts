@@ -77,7 +77,7 @@ export function createGetApiClient(getConfig: GetConfig) {
       process.env.HTTP_PROXY ??= proxy;
     }
 
-    // biome-ignore format: manual formatting looks better
+    // prettier-ignore
     cachedClient = new Client(
       buildCredentials(config.apiToken, config.baseUrl),
       {

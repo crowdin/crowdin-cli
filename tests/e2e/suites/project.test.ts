@@ -3,7 +3,7 @@ import { ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
 import { expectFailure } from '../helpers/cli.ts';
 import { resolveEnv } from '../helpers/env.ts';
 import { deleteTestProject } from '../helpers/project.ts';
-import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { runJson, setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 /**
  * Covers `project list` / `project add` (`cli/commands/project/ProjectCommand.ts`).

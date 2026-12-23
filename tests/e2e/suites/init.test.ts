@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expectFailure } from '../helpers/cli.ts';
 import { expectFilesMatch } from '../helpers/files.ts';
 import { normalize } from '../helpers/normalize.ts';
-import { type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
+import { setupSuite, type SuiteContext, teardownSuite } from '../helpers/suite.ts';
 
 // `init --quiet` never talks to the API.
 describe('init generates a configuration skeleton', () => {
