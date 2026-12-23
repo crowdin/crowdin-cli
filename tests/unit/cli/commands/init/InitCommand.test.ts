@@ -58,7 +58,7 @@ describe('InitCommand', () => {
         projectId: 321,
         basePath: '/workspace/app',
         baseUrl: 'https://api.crowdin.com',
-        source: '/src-next/**/*.json',
+        source: '/src/**/*.json',
         translation: '/locale/%locale%/%original_file_name%',
         preserveHierarchy: false,
       }),
@@ -73,7 +73,7 @@ describe('InitCommand', () => {
     expect(config).toContain('"base_path": "/workspace/app"');
     expect(config).toContain('"base_url": "https://api.crowdin.com"');
     expect(config).toContain('"preserve_hierarchy": false');
-    expect(config).toContain('"source": "/src-next/**/*.json"');
+    expect(config).toContain('"source": "/src/**/*.json"');
     expect(config).toContain('"translation": "/locale/%locale%/%original_file_name%"');
   });
 
@@ -118,7 +118,7 @@ describe('InitCommand', () => {
         projectId: 987,
         basePath: '.',
         baseUrl: 'https://enterprise.crowdin.com',
-        source: '/src-next/**/*.json',
+        source: '/src/**/*.json',
         translation: '/locale/%locale%/%original_file_name%',
         preserveHierarchy: true,
       }),
@@ -341,7 +341,7 @@ describe('InitCommand', () => {
         projectId: 321,
         basePath: '.',
         baseUrl: 'https://api.crowdin.com',
-        source: '/src-next/**/*.json',
+        source: '/src/**/*.json',
         translation: '/locale/%locale%/%original_file_name%',
         preserveHierarchy: false,
       }),
@@ -387,7 +387,7 @@ describe('InitCommand', () => {
         projectId: 555,
         basePath: '.',
         baseUrl: 'https://api.crowdin.com',
-        source: '/src-next/**/*.json',
+        source: '/src/**/*.json',
         translation: '/locale/%locale%/%original_file_name%',
         preserveHierarchy: false,
       }),
@@ -431,7 +431,7 @@ describe('InitCommand', () => {
         projectId: 777,
         basePath: '.',
         baseUrl: 'https://api.crowdin.com',
-        source: '/src-next/**/*.json',
+        source: '/src/**/*.json',
         translation: '/locale/%locale%/%original_file_name%',
         preserveHierarchy: false,
       }),

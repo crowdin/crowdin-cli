@@ -101,7 +101,7 @@ The documentation is based on [Docusaurus](https://docusaurus.io/) framework. So
    npm start
    ```
 
-The CLI commands documentation is generated directly from the command definitions in `src-next/cli/commands.ts` — the same data the CLI runs on, so the docs can never drift from the actual behavior.
+The CLI commands documentation is generated directly from the command definitions in `src/cli/commands.ts` — the same data the CLI runs on, so the docs can never drift from the actual behavior.
 
 Please be sure to generate the command documentation before launching the site. Run the following script from the repository root to generate it:
 
@@ -115,7 +115,7 @@ It writes one Markdown page per command to `website/docs/commands/`. Hand-author
 
 To add a new command to the documentation, you need to:
 
-- register the command in `src-next/cli/commands.ts` — the docs page is generated from its definition automatically.
+- register the command in `src/cli/commands.ts` — the docs page is generated from its definition automatically.
 - optionally add extra content (e.g. an `## Examples` section) as `website/docs-extras/crowdin-<command>.md`.
 - add the corresponding item(s) to the `website/sidebars.ts`.
 

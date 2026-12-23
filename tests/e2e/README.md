@@ -19,7 +19,7 @@ bun test tests/e2e/suites/ --update-snapshots
 | `CROWDIN_E2E_BASE_URL` | false | API base URL, e.g. `https://<org>.api.crowdin.com`; defaults to `https://api.crowdin.com` |
 | `CROWDIN_E2E_KEEP` | false | `1` keeps the project + workspace |
 
-The suites always run the CLI via `bun src-next/cli.ts` - locally and in CI.
+The suites always run the CLI via `bun src/cli.ts` - locally and in CI.
 
 ## Layout
 
