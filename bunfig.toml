@@ -9,3 +9,23 @@ singleQuote = true
 
 [fmt.sortImports]
 newlinesBetween = false
+
+[lint]
+ignorePatterns = ["tests/e2e/fixtures/"]
+
+[lint.rules]
+"no-unused-vars" = ["error", { args = "all" }]
+"@typescript-eslint/consistent-type-imports" = "error"
+"@typescript-eslint/no-non-null-assertion" = "warn"
+"no-template-curly-in-string" = "warn"
+"eqeqeq" = ["error", "smart"]
+"@typescript-eslint/ban-ts-comment" = "off"
+"@typescript-eslint/no-extraneous-class" = "warn"
+"@typescript-eslint/no-useless-constructor" = "warn"
+"@typescript-eslint/prefer-optional-chain" = "warn"
+"array-callback-return" = "warn"
+"dot-notation" = "warn"
+"no-unneeded-ternary" = "warn"
+"prefer-arrow-callback" = "warn"
+"prefer-exponentiation-operator" = "warn"
+"unicorn/prefer-node-protocol" = "warn"

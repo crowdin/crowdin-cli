@@ -28,8 +28,8 @@
     "test:e2e": "bun test tests/e2e/suites/ --timeout 120000 --parallel=4",
     "docs": "bun run src/scripts/generate-docs.ts",
     "format": "bun fmt 'src/**/*.ts' 'tests/**/*.ts' 'packages/npm/cli/bin/*.js'",
-    "lint": "bun run format --check && biome lint",
-    "fix": "biome lint --write && bun run format",
+    "lint": "bun run format --check && bun lint --max-warnings=0 src tests packages/npm/cli/bin",
+    "fix": "bun lint --no-script --fix src tests packages/npm/cli/bin && bun run format",
     "knip": "knip-bun",
     "prepare": "husky"
   },
@@ -44,18 +44,13 @@
     "js-yaml": "^4.3.3",
     "zod": "^4.6.7"
   },
-  "lint-staged": {
-    "{src,tests}/**/*.ts": ["biome lint --write", "bun fmt"]
-  },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/git": "^11.0.1",
     "@types/bun": "1.5.0",
     "@types/js-yaml": "^4.0.9",
     "husky": "^9.1.7",
     "knip": "^6.57.0",
-    "lint-staged": "^17.7.1",
     "semantic-release": "^25.0.9",
     "semantic-release-replace-plugin": "^1.2.7",
     "typescript": "^7.1.2"

@@ -15,7 +15,7 @@ import { BaseOutput, type DiagnosticLevel, type SpinnerOperation, type TableGrid
 import { colors } from './colors.ts';
 
 export class TextOutput extends BaseOutput {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: ESC is what an SGR sequence starts with
+  // eslint-disable-next-line no-control-regex -- ESC is what an SGR sequence starts with
   private static readonly SGR_SEQUENCE = /\u001b\[[0-9;]*m/g;
 
   /**

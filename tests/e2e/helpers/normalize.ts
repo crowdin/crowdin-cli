@@ -30,7 +30,7 @@
  */
 
 // CSI/SGR escape sequences plus standalone ESC-prefixed control sequences.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching terminal control codes is the point.
+// eslint-disable-next-line no-control-regex -- matching terminal control codes is the point.
 const ANSI = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 // Zero-width space/non-joiner/joiner (U+200B–U+200D) and BOM (U+FEFF).
 const INVISIBLE = /[\u200B-\u200D\uFEFF]/g;

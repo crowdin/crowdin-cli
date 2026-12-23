@@ -100,6 +100,6 @@ function longestCommonPrefix(values: string[]): string {
  * write anywhere else, and so do the characters Windows rejects in file names.
  */
 export function toSafeFileName(name: string): string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are not valid in file names
+  // eslint-disable-next-line no-control-regex -- control characters are not valid in file names
   return name.replace(/[/\\:*?"<>|\x00-\x1f]/g, '_');
 }

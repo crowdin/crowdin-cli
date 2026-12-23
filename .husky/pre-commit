@@ -1,1 +1,2 @@
-bunx lint-staged
+bun lint --no-script --fix --max-warnings=0 --staged src tests packages/npm/cli/bin
+bun run format --staged

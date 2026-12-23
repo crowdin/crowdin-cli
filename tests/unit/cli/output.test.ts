@@ -200,7 +200,7 @@ describe('diagnostics', () => {
 describe('spinner colors', () => {
   const ESCAPE = '\u001b[';
   // Colour (SGR) sequences only — cursor and erase sequences are not colour.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: ESC is what an SGR sequence starts with
+  // eslint-disable-next-line no-control-regex -- ESC is what an SGR sequence starts with
   const SGR = /\u001b\[[0-9;]*m/;
 
   const textOptions = (colors: boolean): GlobalOptions => ({

@@ -58,7 +58,6 @@ export function startBrowserAuthorization(
 ): Promise<BrowserAuthorization> {
   return new Promise<BrowserAuthorization>((resolve, reject) => {
     let server: ReturnType<typeof Bun.serve>;
-    let timeout: ReturnType<typeof setTimeout>;
 
     try {
       server = Bun.serve({
@@ -110,7 +109,7 @@ export function startBrowserAuthorization(
       return;
     }
 
-    timeout = setTimeout(() => {
+    const timeout = setTimeout(() => {
       server.stop();
       reject(
         new CliError(
