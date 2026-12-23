@@ -2,7 +2,7 @@
 
 /**
  * Generates the website command reference (website/docs/commands/*.md) from the
- * command definitions in src-next/cli/commands.ts — the same data the CLI runs on.
+ * command definitions in src/cli/commands.ts — the same data the CLI runs on.
  * Hand-authored content (e.g. Examples) lives in website/docs-extras/<page>.md and
  * is appended verbatim to the matching generated page.
  *

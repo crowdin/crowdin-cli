@@ -5,7 +5,7 @@ description: Adds a new end-to-end (e2e) test suite for the Crowdin CLI under te
 
 # Add an e2e test suite (Crowdin CLI)
 
-The framework runs `bun src-next/cli.ts` against a **real, freshly-created Crowdin project**, asserts on normalized output / exit codes / produced files, then tears everything down. Each suite is one file owning one project: `beforeAll` provisions, `test()`s run **in declaration order**, `afterAll` tears down. See [tests/e2e/README.md](../../../tests/e2e/README.md).
+The framework runs `bun src/cli.ts` against a **real, freshly-created Crowdin project**, asserts on normalized output / exit codes / produced files, then tears everything down. Each suite is one file owning one project: `beforeAll` provisions, `test()`s run **in declaration order**, `afterAll` tears down. See [tests/e2e/README.md](../../../tests/e2e/README.md).
 
 ## Iron rule: generate snapshots from a real run, never hand-write them
 
