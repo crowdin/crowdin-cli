@@ -10,8 +10,8 @@ import {
 
 describe('globToRegex', () => {
   test('translates glob wildcards and file placeholders', () => {
-    expect(globToRegex('*.json')).toBe('[^/]+\\.json');
-    expect(globToRegex('**/*.json')).toBe('(.+/)?[^/]+\\.json');
+    expect(globToRegex('*.json')).toBe('[^/]*\\.json');
+    expect(globToRegex('**/*.json')).toBe('(.+/)?[^/]*\\.json');
     expect(globToRegex('file?.json')).toBe('file[^/]\\.json');
     expect(globToRegex('%original_path%')).toBe('.+');
     expect(globToRegex('%original_file_name%')).toBe('[^/]+');
@@ -20,9 +20,9 @@ describe('globToRegex', () => {
   // `.+/` is rewritten to `(.+/)?` before substituting placeholders, so a
   // `**` segment is optional but an `%original_path%` segment is not.
   test('makes a ** segment optional and leaves %original_path% mandatory', () => {
-    expect(globToRegex('src/**/*.json')).toBe('src/(.+/)?[^/]+\\.json');
-    expect(globToRegex('a/**/b/**/*.md')).toBe('a/(.+/)?b/(.+/)?[^/]+\\.md');
-    expect(globToRegex('%original_path%/*.json')).toBe('.+/[^/]+\\.json');
+    expect(globToRegex('src/**/*.json')).toBe('src/(.+/)?[^/]*\\.json');
+    expect(globToRegex('a/**/b/**/*.md')).toBe('a/(.+/)?b/(.+/)?[^/]*\\.md');
+    expect(globToRegex('%original_path%/*.json')).toBe('.+/[^/]*\\.json');
   });
 
   // Brackets are never escaped: Bun's Glob (which scans the local sources) honours sets, so
@@ -77,6 +77,13 @@ describe('matchesSourcePattern', () => {
     expect(matchesSourcePattern('src/a/test.json', pattern, preserveHierarchy)).toBe(false);
   });
 
+  test('matches zero characters for a single * wildcard', () => {
+    expect(matchesSourcePattern('res/values/strings.xml', '/res/values/strings*.xml', true)).toBe(true);
+    expect(matchesSourcePattern('res/values/strings.xml', '/res/values/strings*.xml', false)).toBe(true);
+    expect(matchesSourcePattern('res/values/strings_a.xml', '/res/values/strings*.xml', true)).toBe(true);
+    expect(matchesSourcePattern('res/values/other.xml', '/res/values/strings*.xml', true)).toBe(false);
+  });
+
   test('matches only trailing segments when preserveHierarchy is false', () => {
     expect(matchesSourcePattern('messages.json', 'resources/en/messages.json', false)).toBe(true);
     expect(matchesSourcePattern('en/messages.json', 'resources/en/messages.json', false)).toBe(true);
@@ -104,6 +111,10 @@ describe('replaceUnaryAsterisk', () => {
 
   test('aligns from the right and keeps non-matching pattern segments literal', () => {
     expect(replaceUnaryAsterisk('/resources/*/*.json', 'a/b/strings.json')).toBe('/resources/b/strings.json');
+  });
+
+  test('substitutes a segment when * matches zero characters', () => {
+    expect(replaceUnaryAsterisk('/res/values/strings*.xml', 'app/strings.xml')).toBe('/res/values/strings.xml');
   });
 
   test('leaves ** segments untouched', () => {
@@ -206,6 +217,15 @@ describe('matchesManagerSourceFile', () => {
         true,
       ),
     ).toBe(false);
+    expect(
+      matchesManagerSourceFile(
+        bean({ source: '/res/values/strings*.xml', dest: '/res/values/strings*.xml' }),
+        'res/values/strings.xml',
+        '/%locale%/%original_file_name%',
+        '/res/values/strings*.xml',
+        true,
+      ),
+    ).toBe(true);
   });
 
   test('preserve_hierarchy=true: expands ** before the export-pattern suffix check', () => {
