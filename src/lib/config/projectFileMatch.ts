@@ -18,7 +18,7 @@ export function globToRegex(pattern: string): string {
         result += '.+';
         i++;
       } else {
-        result += '[^/]+';
+        result += '[^/]*';
       }
 
       continue;
