@@ -102,10 +102,10 @@ async function needsConfigFile(
 }
 
 // The command's own option set is the tier marker: only filesConfigGroup carries a visible --source, and
-// only the project/files groups carry --project-id (see cli/commands/common/options.ts), so this cannot
-// drift from the tiers declared there.
+// only the project/files groups carry a visible --project-id (see cli/commands/common/options.ts), so this
+// cannot drift from the tiers declared there.
 function isFilesTier(command: Command): boolean {
-  return command.options.some((option) => option.attributeName() === 'source' && !option.hidden);
+  return hasVisibleOption(command, 'source');
 }
 
 function formatConfigErrors(errors: string[], fromAnyFile: boolean): string {
@@ -117,15 +117,15 @@ function formatConfigErrors(errors: string[], fromAnyFile: boolean): string {
 }
 
 function requiresProjectId(command: Command): boolean {
-  return hasOption(command, 'projectId');
+  return hasVisibleOption(command, 'projectId');
 }
 
 function requiresApiToken(command: Command): boolean {
-  return hasOption(command, 'token');
+  return hasVisibleOption(command, 'token');
 }
 
-function hasOption(command: Command, attributeName: string): boolean {
-  return command.options.some((option) => option.attributeName() === attributeName);
+function hasVisibleOption(command: Command, attributeName: string): boolean {
+  return command.options.some((option) => option.attributeName() === attributeName && !option.hidden);
 }
 
 export async function resolveConfigPath(explicit: string | undefined): Promise<string> {

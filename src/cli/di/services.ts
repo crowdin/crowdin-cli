@@ -90,11 +90,7 @@ export function createGetApiClient(getConfig: GetConfig) {
   };
 }
 
-export function createGetProjectService(
-  getApiClient: GetApiClient,
-  getOutput: GetOutput,
-  getProjectConfig: GetProjectConfig,
-) {
+export function createGetProjectService(getApiClient: GetApiClient, getOutput: GetOutput, getConfig: GetConfig) {
   let cachedService: ProjectService | undefined;
 
   return async (command: Command): Promise<ProjectService> => {
@@ -104,7 +100,7 @@ export function createGetProjectService(
 
     const apiClient = await getApiClient(command);
     const output = getOutput(command);
-    const config = await getProjectConfig(command);
+    const config = await getConfig(command);
     cachedService = new ProjectService(apiClient, output, config.projectId);
 
     return cachedService;

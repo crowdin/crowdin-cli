@@ -44,10 +44,13 @@ const COMMAND_TIER: Record<string, 'base' | 'project' | 'files'> = {
   'ai-prompt': 'base',
 };
 
-// Subcommands that only read jobs by id, so they need the project but not the files config.
+// Subcommands that only read jobs by id, so they need the project but not the files config, and
+// `project` ones that work on the account, so they need no project.
 const SUBCOMMAND_TIER: Record<string, 'base' | 'project' | 'files'> = {
   'auto-translate status': 'project',
   'auto-translate list': 'project',
+  'project list': 'base',
+  'project add': 'base',
 };
 
 const COMMANDS_WITHOUT_CONFIG = new Set(['init', 'login']);

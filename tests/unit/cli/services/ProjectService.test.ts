@@ -106,6 +106,14 @@ describe('ProjectService', () => {
       expect(spy).toHaveBeenCalledWith(PROJECT_ID);
     });
 
+    test('requires a project ID', async () => {
+      const spy = spyOn(apiClient.projectsGroupsApi, 'getProject');
+      const service = new ProjectService(apiClient, output, undefined);
+
+      await expect(service.loadProject()).rejects.toThrow("Required option 'project_id' is missing");
+      expect(spy).not.toHaveBeenCalled();
+    });
+
     test('throws CliError when API fails', async () => {
       spyOn(apiClient.projectsGroupsApi, 'getProject').mockRejectedValue(new Error('not found'));
 

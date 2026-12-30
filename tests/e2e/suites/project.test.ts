@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtemp } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
-import { expectFailure } from '../helpers/cli.ts';
+import { type CliRunOptions, expectFailure } from '../helpers/cli.ts';
 import { resolveEnv } from '../helpers/env.ts';
 import { deleteTestProject } from '../helpers/project.ts';
 import { runJson, type SuiteContext, setupSuite, teardownSuite } from '../helpers/suite.ts';
@@ -111,6 +113,28 @@ describe('project', () => {
     const [project] = await listedProjects();
 
     expect(Object.keys(project as object).sort()).toEqual(['id', 'name']);
+  });
+
+  // The first steps in a repository: no crowdin.yml yet, so no project ID either.
+  test('lists and adds projects with a token alone', async () => {
+    const runOpts: CliRunOptions = {
+      noConfig: true,
+      cwd: await mkdtemp(join(ctx.workspace, 'no-config-')),
+      env: { CROWDIN_PERSONAL_TOKEN: ctx.env.token as string, CROWDIN_BASE_URL: ctx.env.baseUrl },
+    };
+
+    expect(await runJson(ctx, ['project', 'list'], runOpts)).toContainEqual({
+      id: ctx.project.id,
+      name: ctx.project.name,
+    });
+
+    const name = projectName('token-only');
+    const created = await runJson<{ id: number; name: string }>(ctx, ['project', 'add', name, '-l', 'uk'], runOpts);
+
+    createdProjectIds.push(created.id);
+    expect(created.name).toBe(name);
+
+    expectFailure(await ctx.runner.run(['project', 'browse'], runOpts), 2, "Required option 'project_id' is missing");
   });
 
   test('requires a name to add', async () => {

@@ -4,7 +4,7 @@ import os from 'node:os';
 import { join, resolve } from 'node:path';
 import { Command } from 'commander';
 import { buildOption } from '@/cli/builder.ts';
-import { filesConfigGroup } from '@/cli/commands/common/options.ts';
+import { filesConfigGroup, projectId } from '@/cli/commands/common/options.ts';
 import { createGetConfig } from '@/cli/di/config.ts';
 import NotFoundError from '@/cli/errors/NotFoundError.ts';
 import type { ConfigOptions, GlobalOptions } from '@/cli/options.ts';
@@ -410,6 +410,16 @@ describe('createGetConfig', () => {
 
     expect(config.projectId).toBeUndefined();
     expect(config.apiToken).toBe(TOKEN);
+  });
+
+  // `project list` and `project add` accept --project-id for old scripts only.
+  test('does not require project_id for a command that declares a hidden --project-id', async () => {
+    await Bun.write(configPath, `api_token: "${TOKEN}"\n`);
+
+    const command = makeCommand({});
+    Object.assign(command, { options: [buildOption({ ...projectId, hidden: true })] });
+
+    expect((await getConfig()(command)).projectId).toBeUndefined();
   });
 
   test('resolves the default base_path (.) to the config file directory', async () => {
