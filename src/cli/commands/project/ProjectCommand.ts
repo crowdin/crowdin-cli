@@ -1,12 +1,12 @@
 import type { Command } from 'commander';
-import { projectConfigGroup } from '@/cli/commands/common/options.ts';
+import { baseConfigGroup, projectConfigGroup } from '@/cli/commands/common/options.ts';
 import type { GetOutput, GetProjectService } from '@/cli/di/services.ts';
 import CliError from '@/cli/errors/CliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
 import type { CreateProjectPayload } from '@/cli/services/ProjectService.ts';
 import type { CommandDef } from '@/cli/types.ts';
 import { openUrl } from '@/cli/utils/open.ts';
-import { language, languageAccessPolicy, sourceLanguage, stringBased } from './options.ts';
+import { ignoredProjectId, language, languageAccessPolicy, sourceLanguage, stringBased } from './options.ts';
 import { projectAddView, projectVerboseView, projectView } from './views.ts';
 
 interface ProjectCommandOptions extends GlobalOptions {
@@ -36,7 +36,7 @@ export default class ProjectCommand {
         {
           name: 'list',
           description: 'List projects with manager access',
-          options: [projectConfigGroup],
+          options: [ignoredProjectId, baseConfigGroup],
           action: this.listAction,
         },
         {
@@ -48,7 +48,7 @@ export default class ProjectCommand {
               description: 'Project name',
             },
           ],
-          options: [language, sourceLanguage, languageAccessPolicy, stringBased, projectConfigGroup],
+          options: [language, sourceLanguage, languageAccessPolicy, stringBased, ignoredProjectId, baseConfigGroup],
           action: this.addAction,
         },
       ],

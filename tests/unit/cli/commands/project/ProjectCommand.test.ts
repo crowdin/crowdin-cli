@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
+import { join } from 'node:path';
 import { Client } from '@crowdin/crowdin-api-client';
 import type { Command } from 'commander';
+import { buildCommand } from '@/cli/builder.ts';
 import ProjectCommand from '@/cli/commands/project/ProjectCommand.ts';
+import { createGetConfig } from '@/cli/di/config.ts';
+import { createGetProjectService } from '@/cli/di/services.ts';
 import CliError from '@/cli/errors/CliError.ts';
 import type { GlobalOptions } from '@/cli/options.ts';
 import { createOutput, type Output } from '@/cli/output.ts';
@@ -272,5 +277,63 @@ describe('ProjectCommand', () => {
     commandContext = createCommandContext(globalOptions);
 
     await expect(projectCommand.addAction(commandContext)).rejects.toThrow(new CliError('Project name is required'));
+  });
+
+  // Real option parsing and config loading in a directory with no crowdin.yml: the token is all there is.
+  describe('with a token alone', () => {
+    let emptyDir: string;
+
+    beforeEach(async () => {
+      emptyDir = await mkdtemp(join(os.tmpdir(), 'crowdin-project-'));
+      spyOn(os, 'homedir').mockReturnValue(emptyDir);
+      spyOn(process, 'cwd').mockReturnValue(emptyDir);
+    });
+
+    afterEach(async () => {
+      await rm(emptyDir, { recursive: true, force: true });
+    });
+
+    const run = (...args: string[]) => {
+      const getOutput = () => output;
+      const { getConfig } = createGetConfig(getOutput);
+      const getProjectService = createGetProjectService(async () => apiClient, getOutput, getConfig);
+      const command = buildCommand(new ProjectCommand(getOutput, getProjectService).getDefinition());
+
+      return command.parseAsync([...args, '--token', 'a'.repeat(80)], { from: 'user' });
+    };
+
+    // -i is what scripts had to pass before; it must keep working.
+    test.each([[[]], [['-i', '1']]])('lists projects (extra options: %p)', async (extra) => {
+      const listProjects = spyOn(apiClient.projectsGroupsApi, 'listProjects').mockResolvedValue({
+        data: [{ data: { id: 1, name: 'Docs' } }],
+      } as never);
+
+      await run('list', ...extra);
+
+      expect(listProjects).toHaveBeenCalledTimes(1);
+      expect(console.log).toHaveBeenCalledWith(JSON.stringify([{ id: 1, name: 'Docs' }], null, 2));
+    });
+
+    test.each([[[]], [['-i', '1']]])('adds a project (extra options: %p)', async (extra) => {
+      const addProject = spyOn(apiClient.projectsGroupsApi, 'addProject').mockResolvedValue({
+        data: { id: 77, name: 'New Project' },
+      } as never);
+
+      await run('add', 'New Project', '-l', 'fr', ...extra);
+
+      expect(addProject).toHaveBeenCalledWith({
+        name: 'New Project',
+        sourceLanguageId: 'en',
+        targetLanguageIds: ['fr'],
+        visibility: 'private',
+      });
+    });
+
+    test('still requires a project ID to browse', async () => {
+      const getProject = spyOn(apiClient.projectsGroupsApi, 'getProject');
+
+      await expect(run('browse')).rejects.toThrow("Required option 'project_id' is missing");
+      expect(getProject).not.toHaveBeenCalled();
+    });
   });
 });

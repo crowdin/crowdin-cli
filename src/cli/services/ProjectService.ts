@@ -1,4 +1,5 @@
 import type { Client, ProjectsGroupsModel } from '@crowdin/crowdin-api-client';
+import InvalidConfigurationError from '@/lib/config/errors/InvalidConfigurationError.ts';
 import { toCliError } from '../errors/toCliError.ts';
 import type { Output } from '../output.ts';
 import { withSpinner } from '../utils/withSpinner.ts';
@@ -14,7 +15,7 @@ export class ProjectService {
   constructor(
     private apiClient: Client,
     private output: Output,
-    private projectId: number,
+    private projectId: number | undefined,
   ) {}
 
   isEnterprise(): boolean {
@@ -34,11 +35,17 @@ export class ProjectService {
   }
 
   async loadProject(): Promise<ProjectsGroupsModel.Project | ProjectsGroupsModel.ProjectSettings> {
+    const { projectId } = this;
+
+    if (projectId === undefined) {
+      throw new InvalidConfigurationError("Required option 'project_id' is missing");
+    }
+
     const response = await withSpinner(
       this.output,
       'project',
       { start: 'Fetching project info', stop: 'Project info fetched', fail: 'Failed to fetch project info' },
-      () => this.apiClient.projectsGroupsApi.getProject(this.projectId),
+      () => this.apiClient.projectsGroupsApi.getProject(projectId),
     );
 
     return response.data;

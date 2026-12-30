@@ -52,14 +52,15 @@ import type { CommandDef } from './types.ts';
 const getOutput = createGetOutput();
 const { getConfig, getProjectConfig, tryGetConfig } = createGetConfig(getOutput);
 // The API client needs credentials only, so it takes plain getConfig — that keeps project_id out of
-// the requirements for glossary/tm. Everything project-scoped takes getProjectConfig, which is where
-// the project_id requirement lives.
+// the requirements for glossary/tm. The project service takes it too: `project list` and `project add`
+// run without a project. Everything else project-scoped takes getProjectConfig, which is where the
+// project_id requirement lives.
 const getApiClient = createGetApiClient(getConfig);
 const getCommentService = createGetCommentService(getApiClient, getProjectConfig);
 const getAppService = createGetAppService(getApiClient);
 const getBundleService = createGetBundleService(getApiClient, getProjectConfig);
 const getDistributionService = createGetDistributionService(getApiClient, getProjectConfig);
-const getProjectService = createGetProjectService(getApiClient, getOutput, getProjectConfig);
+const getProjectService = createGetProjectService(getApiClient, getOutput, getConfig);
 const getScreenshotService = createGetScreenshotService(getApiClient, getProjectConfig);
 const getStorageService = createGetStorageService(getApiClient);
 const getStringService = createGetStringService(getApiClient, getProjectConfig);

@@ -104,8 +104,8 @@ const filesConfigOptions = [
   noPreserveHierarchy,
 ];
 
-// Commands that talk to the API without a project context (tm, glossary). `--assigned` reads
-// project_id straight from the config, so those commands stay on this tier.
+// Commands that talk to the API without a project context (tm, glossary, project list/add). `--assigned`
+// reads project_id straight from the config, so those commands stay on this tier.
 export const baseConfigGroup: OptionGroupDef = { group: 'Config options:', options: baseConfigOptions };
 
 // Project-scoped commands (branch, file, string, task, ...).
