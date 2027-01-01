@@ -85,7 +85,7 @@ jobs:
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
@@ -112,7 +112,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
@@ -167,7 +167,7 @@ jobs:
           subject-checksums: release-assets/crowdin-cli_checksums.sha256
 
       - name: Create release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
@@ -275,7 +275,7 @@ jobs:
           Get-Content $install
 
       - name: Choco pack
-        uses: crazy-max/ghaction-chocolatey@dfdcf5bba9c0a16358a21c13a06ec5c89024b3ac # v4.1.0
+        uses: crazy-max/ghaction-chocolatey@643cbda1037b5d642c6a9e3929b929dbf6a859eb # v4.2.0
         with:
           args: pack packages/chocolatey/crowdin-cli.nuspec --outputdirectory packages/chocolatey
 
@@ -289,7 +289,7 @@ jobs:
           if ("$out" -ne $env:VERSION) { exit 1 }
 
       - name: Choco push
-        uses: crazy-max/ghaction-chocolatey@dfdcf5bba9c0a16358a21c13a06ec5c89024b3ac # v4.1.0
+        uses: crazy-max/ghaction-chocolatey@643cbda1037b5d642c6a9e3929b929dbf6a859eb # v4.2.0
         with:
           args: push packages/chocolatey/crowdin-cli.${{ steps.version.outputs.version }}.nupkg --api-key ${{ secrets.CHOCOLATEY_API_KEY }} --source=https://push.chocolatey.org/
 
@@ -411,7 +411,7 @@ jobs:
           subject-path: crowdin-installer.exe
 
       - name: Upload asset
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ steps.version.outputs.version }}
           files: crowdin-installer.exe
